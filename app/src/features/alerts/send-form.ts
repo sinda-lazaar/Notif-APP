@@ -20,3 +20,8 @@ export function sendFormProblems(v: SendFormValues): Partial<Record<keyof SendFo
   if (!v.urgency) p.urgency = 'Choose the urgency.';
   return p;
 }
+
+/** T43: the urgent option is offered only to a responsible. */
+export function urgencyOptions(isResponsible: boolean): Urgency[] {
+  return isResponsible ? ['normal', 'important', 'urgent'] : ['normal', 'important'];
+}
