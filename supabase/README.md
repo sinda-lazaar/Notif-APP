@@ -40,6 +40,7 @@ Both tasks must have a ticket and an owner.
 |---|---|---|
 | `test-push` | T14 | A team member with the service key (curl), to prove a push reaches a phone |
 | `send-alert` | T28 | The sender's app, right after inserting the alert. Creates the confirmation rows and pushes to every recipient token. |
+| `send-reminders` | T30, T31 | pg_cron every minute (T32), service key only. Re-sends to recipients who have not answered, up to the alert's reminder limit. |
 
 Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
 
@@ -47,6 +48,7 @@ Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
 supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
 supabase functions deploy test-push --no-verify-jwt
 supabase functions deploy send-alert
+supabase functions deploy send-reminders --no-verify-jwt
 ```
 
 Tests: `deno test --allow-env supabase/functions`

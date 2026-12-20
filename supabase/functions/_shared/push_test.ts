@@ -47,3 +47,13 @@ Deno.test("each urgency has its own phone channel", () => {
     ["alerts-normal", "alerts-important", "alerts-urgent"],
   );
 });
+
+import { reminderPush } from "./push.ts";
+
+Deno.test("a reminder carries its number and the same alert data", () => {
+  const msg = reminderPush("tok", { ...alert, urgency: "urgent" }, "Adem", 2);
+  assertEquals(msg.data.kind, "reminder");
+  assertEquals(msg.data.reminder_count, "2");
+  assertEquals(msg.data.alert_id, "a1");
+  assertEquals(msg.android.priority, "HIGH");
+});

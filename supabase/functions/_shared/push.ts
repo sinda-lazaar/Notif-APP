@@ -62,3 +62,13 @@ export function alertPush(
     android: androidFor(alert.urgency),
   };
 }
+
+export function reminderPush(
+  token: string,
+  alert: AlertForPush,
+  senderName: string,
+  reminderCount: number,
+): FcmMessage {
+  const msg = alertPush(token, alert, senderName);
+  return { ...msg, data: { ...msg.data, kind: "reminder", reminder_count: String(reminderCount) } };
+}
