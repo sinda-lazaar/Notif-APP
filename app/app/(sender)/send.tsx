@@ -1,5 +1,14 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { Stack } from 'expo-router';
+import { Text } from 'react-native';
 
-export default function SendScreen() {
-  return <PlaceholderScreen title="Send an alert" />;
+import { Screen } from '@/components/ui';
+
+// Placeholder: the send form is built in T42 (Role A).
+export default function Send() {
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: 'Send an alert' }} />
+      <Text>The send form comes in T42.</Text>
+    </Screen>
+  );
 }
