@@ -79,3 +79,36 @@ The free plan pauses a project after one week without activity. The GitHub Actio
 - Ping by hand: the same page, "Run workflow".
 - Cost: none. Actions minutes are free for public repositories. No billing card.
 - Note: GitHub turns scheduled workflows off after 60 days without any commit in the repository. If that happens, the Actions page shows a button to turn it back on.
+
+## Weekly database export (T34)
+
+The free plan has no automatic backups. Once a week, the person in charge exports the real-use database.
+
+**Person in charge:** Role B (tasnim). Backup person: TBD by the team.
+
+**Where exports go:** the team's shared safe place (the same one as the signing key, T11). Never this repository.
+The export script refuses to write inside the repository. No GitHub Actions job does it, because this repository is public.
+
+**Every week:**
+
+```bash
+read -s REAL_DB_URL   # Supabase dashboard > Connect > Session pooler, real-use project
+export REAL_DB_URL
+./scripts/export-db.sh "/path/to/shared/safe/place"
+```
+
+**Restore test** (once, then after any big schema change), into the development project:
+
+```bash
+read -s DEV_DB_URL && export DEV_DB_URL
+./scripts/restore-db.sh "/path/to/shared/safe/place/alert-app-real-YYYY-MM-DD.dump"
+```
+
+The restore script restores the `public` schema. The members table points to Supabase Auth users, so the
+development project must have those users, or the restore of `members` fails. For a full test, restore into a
+fresh, empty Supabase project, or restore both `auth` and `public` into a local Postgres with
+`pg_restore --no-owner --no-privileges -d <local db> <file>`.
+
+| Date | Exported by | File | Restore tested? |
+|---|---|---|---|
+| | | | |
