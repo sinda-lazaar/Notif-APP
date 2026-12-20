@@ -12,12 +12,17 @@ These rules keep `main` working for a team of part-time developers.
 
 - `main` always works.
 - Nobody pushes directly to `main`.
-- One branch per ticket, named `<ticket-id>-<short-name>`.
-  Example: `T9-send-alert`.
+- One branch per member: `adem`, `tasnim`, `sinda`, `eya`.
+- A member's tickets are done only on their own branch, one commit per ticket.
+- Tickets for the whole team (tag `role-all`) go to `main` through a pull request.
+- When a ticket needs another member's code, the branch first merges that member's branch
+  (a visible merge commit), then adds its own commits. The merge order is in [PROGRESS.md](PROGRESS.md).
 
 ## Commit messages
 
-Format: `<ticket-id>: <what changed>`
+Format: `<ticket-id>: <what changed> #<clickup-id>`
+
+The `#<clickup-id>` part links the commit to the ClickUp task.
 
 Examples:
 
