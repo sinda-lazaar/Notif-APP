@@ -48,7 +48,7 @@ Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
 supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
 supabase functions deploy test-push --no-verify-jwt
 supabase functions deploy send-alert
-supabase functions deploy send-reminders --no-verify-jwt
+supabase functions deploy send-reminders --no-verify-jwt   # its own token check (T32)
 ```
 
 Tests: `deno test --allow-env supabase/functions`
@@ -56,11 +56,14 @@ Tests: `deno test --allow-env supabase/functions`
 ## Reminder job (T32)
 
 The migration `20261220001200_cron_send_reminders.sql` schedules `send-reminders` every minute with pg_cron.
-Before it can work, store two values in Vault once per project, in the SQL editor (never in a file):
+No key is stored by hand: the database generates a random token in Vault (`reminders_cron_token`), the job sends
+it in the `x-cron-token` header, and the function checks it. Deploy `send-reminders` with **Verify JWT turned off**
+(its own check replaces it).
+
+Before applying that migration, store the project URL once per project (it is not a secret):
 
 ```sql
 select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
-select vault.create_secret('<service role key>', 'service_role_key');
 ```
 
 | To | Run |
