@@ -65,8 +65,8 @@ If `app/.env` is missing a value, the app opens on a screen that names the missi
 
 Push needs `app/google-services.json`, from the Firebase project (T7). It is not in the repository (it is in
 `.gitignore`): copy it from the shared safe place before `npx expo run:android --device`. Without it the Android
-build fails. The Android package name is `org.inceptum.alertapp`: use the same one when adding the Android app in
-Firebase.
+build fails. The Android package name is `com.eya.alertapp`, as registered in the Firebase project `notifcation-app-7632a`
+(app "Alert App"). Download `google-services.json` from that app's settings in the Firebase console.
 
 ## Developer tools
 
