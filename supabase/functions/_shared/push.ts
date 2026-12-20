@@ -72,3 +72,19 @@ export function reminderPush(
   const msg = alertPush(token, alert, senderName);
   return { ...msg, data: { ...msg.data, kind: "reminder", reminder_count: String(reminderCount) } };
 }
+
+/** T31: tells the sender that a recipient never answered. */
+export function limitReachedPush(token: string, alert: AlertForPush, recipientName: string): FcmMessage {
+  return {
+    token,
+    data: {
+      kind: "limit_reached",
+      alert_id: alert.id,
+      type: alert.type,
+      urgency: alert.urgency,
+      body: cut(alert.body),
+      recipient_name: recipientName,
+    },
+    android: androidFor("important"),
+  };
+}

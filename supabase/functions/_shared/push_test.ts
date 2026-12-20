@@ -57,3 +57,14 @@ Deno.test("a reminder carries its number and the same alert data", () => {
   assertEquals(msg.data.alert_id, "a1");
   assertEquals(msg.android.priority, "HIGH");
 });
+
+import { limitReachedPush } from "./push.ts";
+
+Deno.test("the limit-reached push names the alert and the recipient", () => {
+  const msg = limitReachedPush("sender-tok", { ...alert, urgency: "urgent" }, "Eya");
+  assertEquals(msg.data.kind, "limit_reached");
+  assertEquals(msg.data.alert_id, "a1");
+  assertEquals(msg.data.recipient_name, "Eya");
+  assertEquals(msg.data.body, "Meeting at 18:00");
+  assertEquals(msg.android.priority, "HIGH");
+});
