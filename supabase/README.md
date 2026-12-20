@@ -39,12 +39,14 @@ Both tasks must have a ticket and an owner.
 | Function | Task | Called by |
 |---|---|---|
 | `test-push` | T14 | A team member with the service key (curl), to prove a push reaches a phone |
+| `send-alert` | T28 | The sender's app, right after inserting the alert. Creates the confirmation rows and pushes to every recipient token. |
 
 Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
 
 ```
 supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
 supabase functions deploy test-push --no-verify-jwt
+supabase functions deploy send-alert
 ```
 
 Tests: `deno test --allow-env supabase/functions`
