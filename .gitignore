@@ -1,0 +1,73 @@
+# ---------- Environment files ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Secrets and signing ----------
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+# Service-account JSON files (Firebase, Google Cloud)
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+*.p8
+*.p12
+*.pem
+*.key
+
+# ---------- Node ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/cache/
+.yarn/install-state.gz
+
+# ---------- Expo ----------
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+
+# ---------- React Native / Metro ----------
+.metro-health-check*
+*.tsbuildinfo
+
+# ---------- Android ----------
+android/
+!app/modules/**/android/
+*.apk
+*.aab
+*.ap_
+*.dex
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# ---------- iOS (later phase) ----------
+ios/
+
+# ---------- Supabase local ----------
+supabase/.branches/
+supabase/.temp/
+
+# ---------- Editors and OS ----------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---------- Tests and logs ----------
+coverage/
+*.log
