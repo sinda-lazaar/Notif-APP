@@ -33,3 +33,18 @@ We use two Supabase projects:
   We need a weekly export of the real-use database, stored in a shared safe place.
 
 Both tasks must have a ticket and an owner.
+
+## Functions
+
+| Function | Task | Called by |
+|---|---|---|
+| `test-push` | T14 | A team member with the service key (curl), to prove a push reaches a phone |
+
+Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
+
+```
+supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
+supabase functions deploy test-push --no-verify-jwt
+```
+
+Tests: `deno test --allow-env supabase/functions`
