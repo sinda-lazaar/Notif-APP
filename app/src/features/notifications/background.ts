@@ -6,18 +6,15 @@ import { getMessaging, setBackgroundMessageHandler } from '@react-native-firebas
 
 import { showNotification } from '@/features/notifications/display';
 import { parsePushData, shouldRing } from '@/features/notifications/push-data';
-import { ringSpike } from '@/features/notifications/ring-spike';
+import { alarm } from '@/features/notifications/alarm';
+import { ringRequestFor } from '@/features/notifications/ring-request';
 
 export async function handlePush(data: Record<string, unknown> | undefined): Promise<void> {
   const push = parsePushData(data);
   if (!push) return;
   if (shouldRing(push)) {
-    // Urgent: handed to the alarm (T48 replaces this with the "ring this alert" interface).
-    await ringSpike({
-      id: push.alertId ?? 'test',
-      title: push.senderName ? `Urgent alert from ${push.senderName}` : 'Urgent alert',
-      body: push.body,
-    });
+    // Urgent: handed to the "ring this alert" interface (T48).
+    await alarm.ring(ringRequestFor(push));
     return;
   }
   await showNotification(push);

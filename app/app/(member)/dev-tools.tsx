@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, ErrorText, colors } from '@/components/ui';
 import { getFcmToken } from '@/features/notifications/fcm';
-import { ringSpikeLater, stopSpike } from '@/features/notifications/ring-spike';
+import { alarm } from '@/features/notifications/alarm';
 
 const DELAYS = [0, 10, 30];
 
@@ -68,9 +68,9 @@ export default function DevTools() {
         title="Ring the alarm"
         kind="danger"
         onPress={async () => {
-          await ringSpikeLater(
+          await alarm.ringLater(
             {
-              id: 'dev-test',
+              alertId: 'dev-test',
               title: 'Urgent alert (test)',
               body: 'Fake urgent alert from the developer tools.',
             },
@@ -83,7 +83,7 @@ export default function DevTools() {
         title="Stop ringing"
         kind="secondary"
         onPress={async () => {
-          await stopSpike('dev-test');
+          await alarm.stop('dev-test');
           setRingInfo(null);
         }}
       />

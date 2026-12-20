@@ -10,6 +10,7 @@ import { colors } from '@/components/ui';
 import { handlePush } from '@/features/notifications/background';
 import { notificationText, targetPath } from '@/features/notifications/display-text';
 import { parsePushData, shouldRing } from '@/features/notifications/push-data';
+import { StopRingingWhenAnswered } from '@/features/notifications/stop-ringing-when-answered';
 
 function openPath(path: unknown) {
   if (typeof path === 'string' && path.length > 0) router.push(path as never);
@@ -52,21 +53,24 @@ export function PushHandling() {
     return () => clearTimeout(t);
   }, [banner]);
 
-  if (!banner) return null;
+  if (!banner) return <StopRingingWhenAnswered />;
   return (
-    <Pressable
-      accessibilityRole="alert"
-      style={styles.banner}
-      onPress={() => {
-        setBanner(null);
-        openPath(banner.path);
-      }}
-    >
-      <Text style={styles.title}>{banner.title}</Text>
-      <Text style={styles.body} numberOfLines={2}>
-        {banner.body}
-      </Text>
-    </Pressable>
+    <>
+      <StopRingingWhenAnswered />
+      <Pressable
+        accessibilityRole="alert"
+        style={styles.banner}
+        onPress={() => {
+          setBanner(null);
+          openPath(banner.path);
+        }}
+      >
+        <Text style={styles.title}>{banner.title}</Text>
+        <Text style={styles.body} numberOfLines={2}>
+          {banner.body}
+        </Text>
+      </Pressable>
+    </>
   );
 }
 

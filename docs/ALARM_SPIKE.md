@@ -8,7 +8,7 @@ Owner: Role D (eya). Goal: an urgent alert rings a **locked** phone with the app
 |---|---|
 | Library | Notifee `@notifee/react-native` 9.1.8 |
 | How | FCM data message → background handler (`src/features/notifications/background.ts`) → Notifee notification on channel `alerts-urgent`, category ALARM, `loopSound` (Android insistent flag: the sound repeats until the user reacts), `fullScreenAction` (shown over the lock screen) |
-| Code | `src/features/notifications/ringSpike.ts`, `channels.ts`, `background.ts`, `app/index.ts` |
+| Code | Spike code now lives in `src/features/notifications/alarm.android.ts` (T48), with `channels.ts`, `background.ts`, `app/index.ts` |
 | Watch out | Notifee's last release is from December 2024. Check first that the Android build works with this Expo SDK (React Native 0.88, new architecture). If the build fails, note it here and go to T16. |
 
 ### How to test (real phone, not the emulator)
