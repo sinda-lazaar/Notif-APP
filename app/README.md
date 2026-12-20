@@ -60,3 +60,15 @@ npm test
 ```
 
 If `app/.env` is missing a value, the app opens on a screen that names the missing value.
+
+## Firebase file
+
+Push needs `app/google-services.json`, from the Firebase project (T7). It is not in the repository (it is in
+`.gitignore`): copy it from the shared safe place before `npx expo run:android --device`. Without it the Android
+build fails. The Android package name is `org.inceptum.alertapp`: use the same one when adding the Android app in
+Firebase.
+
+## Developer tools
+
+In a development build, open `alertapp://dev-tools` (for example `adb shell am start -d alertapp://dev-tools`)
+to see and copy this phone's FCM token (T13), and to test the alarm (T47).
