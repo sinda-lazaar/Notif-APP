@@ -10,6 +10,7 @@ import { colors } from '@/components/ui';
 import { handlePush } from '@/features/notifications/background';
 import { notificationText, targetPath } from '@/features/notifications/display-text';
 import { parsePushData, shouldRing } from '@/features/notifications/push-data';
+import { FirstStartSetup } from '@/features/notifications/first-start-setup';
 import { OpenRingingAlarm } from '@/features/notifications/open-ringing-alarm';
 import { StopRingingWhenAnswered } from '@/features/notifications/stop-ringing-when-answered';
 
@@ -59,6 +60,7 @@ export function PushHandling() {
       <>
         <StopRingingWhenAnswered />
         <OpenRingingAlarm />
+        <FirstStartSetup />
       </>
     );
   }
@@ -66,6 +68,7 @@ export function PushHandling() {
     <>
       <StopRingingWhenAnswered />
       <OpenRingingAlarm />
+      <FirstStartSetup />
       <Pressable
         accessibilityRole="alert"
         style={styles.banner}
