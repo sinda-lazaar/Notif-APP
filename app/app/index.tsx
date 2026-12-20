@@ -1,7 +1,9 @@
 import { Redirect } from 'expo-router';
 
-// Temporary: always open the login screen.
-// Later, redirect by session and role (see src/features/auth).
+import { useSession } from '@/features/auth/session';
+
+// Opens the login screen, or the alert list once logged in.
 export default function Index() {
-  return <Redirect href="/login" />;
+  const { signedIn } = useSession();
+  return <Redirect href={signedIn ? '/alerts' : '/login'} />;
 }
