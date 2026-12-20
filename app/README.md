@@ -49,3 +49,14 @@ The rest of the app never talks to the alarm code directly.
 It calls one small interface, for example "ring this alert" and "stop ringing".
 In version 1, this interface uses the Android alarm (a Kotlin module or a notification library, decided by the week-1 spike).
 Later, an iOS version can be added behind the same interface, without changing the screens or the alert logic.
+
+## Checks
+
+Run these before every pull request:
+
+```bash
+npm run typecheck
+npm test
+```
+
+If `app/.env` is missing a value, the app opens on a screen that names the missing value.
