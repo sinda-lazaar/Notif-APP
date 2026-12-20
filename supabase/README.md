@@ -68,3 +68,14 @@ select vault.create_secret('<service role key>', 'service_role_key');
 | See the job | `select * from cron.job where jobname = 'send-reminders';` |
 | See the last runs | `select * from cron.job_run_details order by start_time desc limit 20;` |
 | Stop it | `select cron.unschedule('send-reminders');` |
+
+## Keep-alive ping (T33)
+
+The free plan pauses a project after one week without activity. The GitHub Actions workflow
+`.github/workflows/keep-alive.yml` sends a small read to the real-use project every 3 days.
+
+- Setup, once: add the repository secrets `REAL_SUPABASE_URL` and `REAL_SUPABASE_ANON_KEY`.
+- Last ping: GitHub, Actions tab, workflow "Keep Supabase awake". Each run shows its time and the HTTP answer.
+- Ping by hand: the same page, "Run workflow".
+- Cost: none. Actions minutes are free for public repositories. No billing card.
+- Note: GitHub turns scheduled workflows off after 60 days without any commit in the repository. If that happens, the Actions page shows a button to turn it back on.
