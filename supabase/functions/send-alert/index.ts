@@ -44,12 +44,13 @@ Deno.serve(async (req) => {
     .single();
   const senderName = (alert as { sender?: { full_name?: string } } | null)?.sender?.full_name ?? "";
 
-  const sa = readServiceAccount();
   const rows = (targets ?? []) as { member_id: string; token: string | null }[];
+  // Read the Firebase credential only when a push is really sent.
+  const sa = rows.some((r) => r.token) ? readServiceAccount() : null;
   const summary = { recipients: new Set(rows.map((r) => r.member_id)).size, sent: 0, failed: 0, without_token: 0 };
 
   await Promise.all(rows.map(async (row) => {
-    if (!row.token) {
+    if (!row.token || !sa) {
       summary.without_token++;
       console.warn(`send-alert: member ${row.member_id} has no device token (alert ${input.alert_id})`);
       return;
