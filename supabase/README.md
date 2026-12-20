@@ -52,3 +52,19 @@ supabase functions deploy send-reminders --no-verify-jwt
 ```
 
 Tests: `deno test --allow-env supabase/functions`
+
+## Reminder job (T32)
+
+The migration `20261220001200_cron_send_reminders.sql` schedules `send-reminders` every minute with pg_cron.
+Before it can work, store two values in Vault once per project, in the SQL editor (never in a file):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+select vault.create_secret('<service role key>', 'service_role_key');
+```
+
+| To | Run |
+|---|---|
+| See the job | `select * from cron.job where jobname = 'send-reminders';` |
+| See the last runs | `select * from cron.job_run_details order by start_time desc limit 20;` |
+| Stop it | `select cron.unschedule('send-reminders');` |
