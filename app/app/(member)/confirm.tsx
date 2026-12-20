@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { StatusText, TypeBadge, UrgencyBadge } from '@/components/alert-badges';
+import { RefuseBox } from '@/components/refuse-box';
 import { Button, ErrorText, Loading, colors } from '@/components/ui';
 import { data } from '@/features/alerts/data';
 import { useMyAlert } from '@/features/alerts/data/hooks';
@@ -16,7 +17,9 @@ export default function AlertDetail() {
   const { value: alert, loading, error } = useMyAlert(id);
   const [shown, setShown] = useState<ReceivedAlert | null>(null);
   const [saving, setSaving] = useState<Answer | null>(null);
-  const [saveError, setSaveError] = useState<{ message: string; retry: Answer } | null>(null);
+  const [saveError, setSaveError] = useState<{ message: string; retry: Answer; reason?: string } | null>(
+    null,
+  );
 
   if (loading) return <Loading />;
   const current = shown && shown.id === alert?.id && shown.my_status !== alert?.my_status ? shown : alert;
@@ -29,21 +32,29 @@ export default function AlertDetail() {
     );
   }
 
-  async function save(answer: Answer) {
-    if (!current) return;
+  async function save(answer: Answer, reason?: string): Promise<boolean> {
+    if (!current) return false;
     setSaveError(null);
     setSaving(answer);
     // Show the answer at once; put it back if saving fails.
     const before = current;
-    setShown({ ...current, my_status: answer, my_confirmed_at: new Date().toISOString() });
+    setShown({
+      ...current,
+      my_status: answer,
+      my_refusal_reason: answer === 'refused' ? (reason ?? null) : null,
+      my_confirmed_at: new Date().toISOString(),
+    });
     try {
-      await data.answer(current.id, answer);
+      await data.answer(current.id, answer, reason);
+      return true;
     } catch {
       setShown(before);
       setSaveError({
         message: 'Your answer was not saved. Check your connection and try again.',
         retry: answer,
+        reason,
       });
+      return false;
     } finally {
       setSaving(null);
     }
@@ -83,12 +94,17 @@ export default function AlertDetail() {
             kind={current.my_status === answer ? 'secondary' : 'primary'}
           />
         ))}
+        <RefuseBox onRefuse={(reason) => save('refused', reason)} disabled={saving !== null} />
       </View>
 
       {saveError && (
         <View style={styles.retry}>
           <ErrorText>{saveError.message}</ErrorText>
-          <Button title="Try again" kind="secondary" onPress={() => save(saveError.retry)} />
+          <Button
+            title="Try again"
+            kind="secondary"
+            onPress={() => save(saveError.retry, saveError.reason)}
+          />
         </View>
       )}
     </ScrollView>
