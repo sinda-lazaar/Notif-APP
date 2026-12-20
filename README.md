@@ -132,7 +132,7 @@ The full structure inside `app/` is described in [app/README.md](app/README.md).
 ## Links
 
 - ClickUp space: `<ClickUp space link>`
-- Supabase project (development): `<Supabase development project link>`
+- Supabase project (development): https://supabase.com/dashboard/project/vcbbqyzltuprxjfmlqoj ("Notification Project", API URL https://vcbbqyzltuprxjfmlqoj.supabase.co)
 - Supabase project (real use): `<Supabase real-use project link>`
 - Firebase project: `<Firebase project link>`
 - Plan document: `<plan document link>`
