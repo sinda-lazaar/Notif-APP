@@ -7,6 +7,8 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 import { data } from '@/features/alerts/data';
 import type { Member } from '@/types/contract';
 
+import { removeDeviceToken } from '@/features/notifications/device-token';
+
 import { joinErrorMessage } from '@/features/auth/join-errors';
 import { supabase } from '@/lib/supabase';
 
@@ -124,6 +126,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           return { error };
         },
         signOut: async () => {
+          // T45 (Role D): unregister this phone first, while still logged in.
+          await removeDeviceToken();
           await supabase().auth.signOut();
         },
       };

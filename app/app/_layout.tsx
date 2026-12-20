@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { ConfigErrorScreen } from '@/components/config-error-screen';
+import { DeviceTokenSync } from '@/features/notifications/device-token-sync';
 import { Loading } from '@/components/ui';
 import { configResult } from '@/lib/env';
 import { allowedAreas } from '@/features/auth/roles';
@@ -33,6 +34,7 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <StatusBar style="dark" />
+      <DeviceTokenSync />
       <Routes />
     </SessionProvider>
   );
