@@ -5,7 +5,15 @@ import type { Member } from '@/types/contract';
 
 import { supabase } from '@/lib/supabase';
 
+import { type ConfirmationWithAlert, RECEIVED_SELECT, toReceived } from '@/features/alerts/data/map-received';
 import type { DataSource } from '@/features/alerts/data/source';
+
+async function myId(): Promise<string> {
+  const { data } = await supabase().auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('Not logged in');
+  return id;
+}
 
 const notYet = (what: string) => () => {
   throw new Error(`${what} is not connected to Supabase yet`);
@@ -33,9 +41,44 @@ export function createSupabaseSource(): DataSource {
       if (error) throw error;
       return (data ?? []) as Member[];
     },
-    listMyAlerts: notYet('listMyAlerts'),
-    getMyAlert: notYet('getMyAlert'),
+    async listMyAlerts() {
+      const { data, error } = await supabase()
+        .from('confirmations')
+        .select(RECEIVED_SELECT)
+        .eq('member_id', await myId());
+      if (error) throw error;
+      return toReceived((data ?? []) as unknown as ConfirmationWithAlert[]);
+    },
+    async getMyAlert(alertId) {
+      const { data, error } = await supabase()
+        .from('confirmations')
+        .select(RECEIVED_SELECT)
+        .eq('member_id', await myId())
+        .eq('alert_id', alertId);
+      if (error) throw error;
+      return toReceived((data ?? []) as unknown as ConfirmationWithAlert[])[0] ?? null;
+    },
     answer: notYet('answer'),
-    subscribeMyAlerts: notYet('subscribeMyAlerts'),
+    subscribeMyAlerts(onChange) {
+      // New alerts arrive as new confirmation rows; answers as updates.
+      // Realtime applies the access rules, so only my rows come through.
+      let channel: ReturnType<ReturnType<typeof supabase>['channel']> | null = null;
+      let stopped = false;
+      myId().then((id) => {
+        if (stopped) return;
+        channel = supabase()
+          .channel(`my-alerts-${id}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'confirmations', filter: `member_id=eq.${id}` },
+            () => onChange(),
+          )
+          .subscribe();
+      });
+      return () => {
+        stopped = true;
+        if (channel) supabase().removeChannel(channel);
+      };
+    },
   };
 }
