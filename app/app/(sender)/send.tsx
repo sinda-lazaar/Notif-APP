@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -30,9 +30,12 @@ export default function SendAlert() {
   const [urgency, setUrgency] = useState<Urgency | null>(null);
   const [problems, setProblems] = useState<ReturnType<typeof sendFormProblems>>({});
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string; retry?: { alertId: string } } | null>(
-    null,
-  );
+  const [result, setResult] = useState<{
+    ok: boolean;
+    text: string;
+    retry?: { alertId: string };
+    follow?: string;
+  } | null>(null);
 
   useEffect(() => {
     data
@@ -68,7 +71,7 @@ export default function SendAlert() {
     const r = await senderData.sendAlert({ type: type!, urgency: urgency!, body, recipientIds });
     setBusy(false);
     if (r.ok) {
-      setResult({ ok: true, text: `Alert sent to ${recipientIds.length} member(s).` });
+      setResult({ ok: true, text: `Alert sent to ${recipientIds.length} member(s).`, follow: r.alertId });
       setBody('');
       setRecipientIds([]);
     } else if (r.reason === 'not_delivered') {
@@ -93,7 +96,7 @@ export default function SendAlert() {
     setBusy(false);
     setResult(
       r.ok
-        ? { ok: true, text: 'Alert sent.' }
+        ? { ok: true, text: 'Alert sent.', follow: alertId }
         : { ok: false, text: 'Still not sent. Try again.', retry: { alertId } },
     );
   }
@@ -132,6 +135,14 @@ export default function SendAlert() {
         {result?.retry && (
           <Button title="Try sending again" kind="secondary" onPress={() => retry(result.retry!.alertId)} />
         )}
+        {result?.follow && (
+          <Button
+            title="Follow the answers"
+            kind="secondary"
+            onPress={() => router.push({ pathname: '/tracking/[id]', params: { id: result.follow! } })}
+          />
+        )}
+        <Button title="Sent alerts" kind="secondary" onPress={() => router.push('/tracking')} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
