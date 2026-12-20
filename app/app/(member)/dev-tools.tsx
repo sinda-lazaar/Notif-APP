@@ -1,10 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, ErrorText, colors } from '@/components/ui';
 import { getFcmToken } from '@/features/notifications/fcm';
+import { ringSpikeLater, stopSpike } from '@/features/notifications/ring-spike';
+
+const DELAYS = [0, 10, 30];
 
 // Development-only tools (Role D). Open with: alertapp://dev-tools
 // Not available in a real-use build.
@@ -12,6 +15,8 @@ export default function DevTools() {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [delay, setDelay] = useState(10);
+  const [ringInfo, setRingInfo] = useState<string | null>(null);
 
   useEffect(() => {
     if (!__DEV__) return;
@@ -24,7 +29,7 @@ export default function DevTools() {
       .catch((e: Error) => setError(`No FCM token: ${e.message}`));
   }, []);
 
-  if (!__DEV__) return <Text style={styles.text}>Not available in this build.</Text>;
+  if (!__DEV__) return <Text style={[styles.text, { padding: 20 }]}>Not available in this build.</Text>;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -43,6 +48,46 @@ export default function DevTools() {
           setCopied(true);
         }}
       />
+
+      <Text style={styles.heading}>Test the alarm without a push (T47)</Text>
+      <Text style={styles.text}>
+        Starts the alarm with a fake urgent alert. Pick a delay, press the button, then lock the phone.
+      </Text>
+      <View style={styles.row}>
+        {DELAYS.map((d) => (
+          <View key={d} style={{ flex: 1 }}>
+            <Button
+              title={d === 0 ? 'Now' : `${d} s`}
+              kind={d === delay ? 'primary' : 'secondary'}
+              onPress={() => setDelay(d)}
+            />
+          </View>
+        ))}
+      </View>
+      <Button
+        title="Ring the alarm"
+        kind="danger"
+        onPress={async () => {
+          await ringSpikeLater(
+            {
+              id: 'dev-test',
+              title: 'Urgent alert (test)',
+              body: 'Fake urgent alert from the developer tools.',
+            },
+            delay,
+          );
+          setRingInfo(delay === 0 ? 'Ringing.' : `Rings in ${delay} seconds. Lock the phone now.`);
+        }}
+      />
+      <Button
+        title="Stop ringing"
+        kind="secondary"
+        onPress={async () => {
+          await stopSpike('dev-test');
+          setRingInfo(null);
+        }}
+      />
+      {ringInfo && <Text style={styles.text}>{ringInfo}</Text>}
     </ScrollView>
   );
 }
@@ -57,5 +102,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.soft,
     padding: 10,
   },
-  text: { padding: 20, fontSize: 16 },
+  text: { fontSize: 15, color: '#333' },
+  row: { flexDirection: 'row', gap: 8 },
 });
