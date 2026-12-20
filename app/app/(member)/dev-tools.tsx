@@ -71,6 +71,7 @@ export default function DevTools() {
           await alarm.ringLater(
             {
               alertId: 'dev-test',
+              type: null,
               title: 'Urgent alert (test)',
               body: 'Fake urgent alert from the developer tools.',
             },

@@ -13,9 +13,9 @@ export function StopRingingWhenAnswered() {
       busy = true;
       try {
         const ringing = await alarm.ringing();
-        for (const id of ringing) {
-          const a = await data.getMyAlert(id);
-          if (a && a.my_status !== 'not_confirmed') await alarm.stop(id);
+        for (const r of ringing) {
+          const a = await data.getMyAlert(r.alertId);
+          if (a && a.my_status !== 'not_confirmed') await alarm.stop(r.alertId);
         }
       } catch {
         // Next change tries again.

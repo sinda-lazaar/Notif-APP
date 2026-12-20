@@ -10,6 +10,7 @@ import { colors } from '@/components/ui';
 import { handlePush } from '@/features/notifications/background';
 import { notificationText, targetPath } from '@/features/notifications/display-text';
 import { parsePushData, shouldRing } from '@/features/notifications/push-data';
+import { OpenRingingAlarm } from '@/features/notifications/open-ringing-alarm';
 import { StopRingingWhenAnswered } from '@/features/notifications/stop-ringing-when-answered';
 
 function openPath(path: unknown) {
@@ -53,10 +54,18 @@ export function PushHandling() {
     return () => clearTimeout(t);
   }, [banner]);
 
-  if (!banner) return <StopRingingWhenAnswered />;
+  if (!banner) {
+    return (
+      <>
+        <StopRingingWhenAnswered />
+        <OpenRingingAlarm />
+      </>
+    );
+  }
   return (
     <>
       <StopRingingWhenAnswered />
+      <OpenRingingAlarm />
       <Pressable
         accessibilityRole="alert"
         style={styles.banner}

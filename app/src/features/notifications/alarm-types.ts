@@ -2,8 +2,12 @@
 // handling never call Notifee or native alarm code directly, so an iOS
 // version (or the Kotlin module, if T18 chooses it) can be added here only.
 
+import type { AlertType } from '@/types/contract';
+
 export interface RingRequest {
   alertId: string;
+  /** Decides which answer buttons the lock-screen alarm offers (T49). */
+  type: AlertType | null;
   title: string;
   body: string;
 }
@@ -15,8 +19,8 @@ export interface Alarm {
   ringLater(request: RingRequest, seconds: number): Promise<void>;
   /** Stops the ringing of this alert. Does nothing if it is not ringing. */
   stop(alertId: string): Promise<void>;
-  /** Alert ids that are ringing now. */
-  ringing(): Promise<string[]>;
+  /** The alerts that are ringing now. */
+  ringing(): Promise<RingRequest[]>;
 }
 
 export const RING_PREFIX = 'ring-';

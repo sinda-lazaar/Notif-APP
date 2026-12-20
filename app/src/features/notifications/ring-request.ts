@@ -5,6 +5,7 @@ import type { PushData } from '@/features/notifications/push-data';
 export function ringRequestFor(p: PushData): RingRequest {
   return {
     alertId: p.alertId ?? 'test',
+    type: p.type,
     title:
       p.kind === 'reminder'
         ? `Urgent, reminder ${p.reminderCount}${p.senderName ? `: ${p.senderName}` : ''}`

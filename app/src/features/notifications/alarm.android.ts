@@ -12,14 +12,18 @@ import notifee, {
 } from '@notifee/react-native';
 
 import { type Alarm, RING_PREFIX, type RingRequest } from '@/features/notifications/alarm-types';
+import type { AlertType } from '@/types/contract';
+
 import { CHANNEL_IDS, ensureChannels } from '@/features/notifications/channels';
+
+import { CONFIRM_ACTION } from '@/features/notifications/alarm-actions';
 
 function ringNotification(r: RingRequest): Notification {
   return {
     id: RING_PREFIX + r.alertId,
     title: r.title,
     body: r.body,
-    data: { path: `/confirm?id=${r.alertId}`, alert_id: r.alertId },
+    data: { path: `/ring/${r.alertId}`, alert_id: r.alertId, type: r.type ?? '' },
     android: {
       channelId: CHANNEL_IDS.urgent,
       category: AndroidCategory.ALARM,
@@ -28,8 +32,12 @@ function ringNotification(r: RingRequest): Notification {
       loopSound: true,
       ongoing: true,
       autoCancel: false,
+      // Opens the app over the lock screen (MainActivity has showWhenLocked,
+      // see plugins/with-show-over-lock-screen.js); the app then shows /ring/[id].
       fullScreenAction: { id: 'default' },
       pressAction: { id: 'default' },
+      // Quick answer straight from the notification, handled in background.ts.
+      actions: r.type ? [{ title: 'Confirm', pressAction: { id: CONFIRM_ACTION } }] : [],
     },
   };
 }
@@ -53,9 +61,13 @@ export const alarm: Alarm = {
   async ringing() {
     const shown = await notifee.getDisplayedNotifications();
     return shown
-      .map((n) => n.id ?? n.notification.id ?? '')
-      .filter((id) => id.startsWith(RING_PREFIX))
-      .map((id) => id.slice(RING_PREFIX.length));
+      .filter((n) => (n.id ?? n.notification.id ?? '').startsWith(RING_PREFIX))
+      .map((n) => ({
+        alertId: (n.id ?? n.notification.id ?? '').slice(RING_PREFIX.length),
+        type: ((n.notification.data?.type as string) || null) as AlertType | null,
+        title: n.notification.title ?? 'Urgent alert',
+        body: n.notification.body ?? '',
+      }));
   },
 };
 
