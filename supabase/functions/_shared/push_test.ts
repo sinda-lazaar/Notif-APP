@@ -25,3 +25,25 @@ Deno.test("a long text is cut to 500 characters", () => {
   const msg = alertPush("tok", { ...alert, body: "x".repeat(2000) }, "A");
   assertEquals(msg.data.body.length, 500);
 });
+
+import { androidFor, channelFor } from "./push.ts";
+
+Deno.test("urgent pushes are delivered at once, even when the phone is idle", () => {
+  assertEquals(androidFor("urgent"), { priority: "HIGH", ttl: "3600s" });
+  assertEquals(alertPush("tok", { ...alert, urgency: "urgent" }, "A").android.priority, "HIGH");
+});
+
+Deno.test("important pushes are high priority but may wait up to an hour", () => {
+  assertEquals(androidFor("important"), { priority: "HIGH", ttl: "3600s" });
+});
+
+Deno.test("normal pushes are normal priority", () => {
+  assertEquals(androidFor("normal").priority, "NORMAL");
+});
+
+Deno.test("each urgency has its own phone channel", () => {
+  assertEquals(
+    (["normal", "important", "urgent"] as const).map(channelFor),
+    ["alerts-normal", "alerts-important", "alerts-urgent"],
+  );
+});
