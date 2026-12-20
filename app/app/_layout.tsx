@@ -7,14 +7,15 @@ import { configResult } from '@/lib/env';
 import { SessionProvider, useSession } from '@/features/auth/session';
 
 function Routes() {
-  const { loading, signedIn } = useSession();
+  const { loading, signedIn, member } = useSession();
+  const inApp = signedIn && !!member;
   if (loading) return <Loading />;
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!inApp}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={inApp}>
         <Stack.Screen name="(member)" />
         <Stack.Screen name="(sender)" />
       </Stack.Protected>
