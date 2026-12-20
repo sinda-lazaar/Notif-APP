@@ -34,8 +34,8 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <StatusBar style="dark" />
-      <DeviceTokenSync />
       <Routes />
+      <DeviceTokenSync />
     </SessionProvider>
   );
 }
