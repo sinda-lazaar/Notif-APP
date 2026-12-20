@@ -38,7 +38,7 @@ export const openBrandSettings = () => notifee.openPowerManagerSettings();
 
 /** Android 14+: the user may have to allow full-screen alerts for the app. */
 export async function openFullScreenSettings(): Promise<void> {
-  const pkg = Constants.expoConfig?.android?.package ?? 'org.inceptum.alertapp';
+  const pkg = Constants.expoConfig?.android?.package ?? 'com.eya.alertapp';
   try {
     await IntentLauncher.startActivityAsync('android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT', {
       data: `package:${pkg}`,
