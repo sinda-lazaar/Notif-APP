@@ -15,10 +15,6 @@ async function myId(): Promise<string> {
   return id;
 }
 
-const notYet = (what: string) => () => {
-  throw new Error(`${what} is not connected to Supabase yet`);
-};
-
 export function createSupabaseSource(): DataSource {
   return {
     kind: 'supabase',
@@ -58,7 +54,17 @@ export function createSupabaseSource(): DataSource {
       if (error) throw error;
       return toReceived((data ?? []) as unknown as ConfirmationWithAlert[])[0] ?? null;
     },
-    answer: notYet('answer'),
+    async answer(alertId, answer, refusalReason) {
+      if (answer === 'refused' && !refusalReason?.trim()) throw new Error('A refusal needs a reason.');
+      const { data, error } = await supabase()
+        .from('confirmations')
+        .update({ status: answer, refusal_reason: answer === 'refused' ? refusalReason!.trim() : null })
+        .eq('alert_id', alertId)
+        .eq('member_id', await myId())
+        .select('alert_id');
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error('Answer not saved.');
+    },
     subscribeMyAlerts(onChange) {
       // New alerts arrive as new confirmation rows; answers as updates.
       // Realtime applies the access rules, so only my rows come through.
