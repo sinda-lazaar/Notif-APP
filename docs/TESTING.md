@@ -1,7 +1,7 @@
 # Testing Alert App on an Android phone
 
 This guide is for someone who wants to install the app on their own Android phone and try it.
-It uses the `sinda` branch, which holds the complete app (screens, notifications and alarm).
+It uses the `main` branch, which holds the complete app (screens, notifications, alarm, database and server functions).
 The app talks to the shared Supabase **development** project. Never use real member data in it.
 
 ## 1. What you need
@@ -35,7 +35,7 @@ On Windows the Android build fails if the project folder path is long,
 so clone the project into `C:\na`:
 
 ```bat
-git clone -b sinda https://github.com/sinda-lazaar/Notif-APP.git C:\na
+git clone https://github.com/sinda-lazaar/Notif-APP.git C:\na
 ```
 
 Then put the two private files in `C:\na\app\`:
