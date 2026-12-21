@@ -49,3 +49,26 @@ The rest of the app never talks to the alarm code directly.
 It calls one small interface, for example "ring this alert" and "stop ringing".
 In version 1, this interface uses the Android alarm (a Kotlin module or a notification library, decided by the week-1 spike).
 Later, an iOS version can be added behind the same interface, without changing the screens or the alert logic.
+
+## Checks
+
+Run these before every pull request:
+
+```bash
+npm run typecheck
+npm test
+```
+
+If `app/.env` is missing a value, the app opens on a screen that names the missing value.
+
+## Firebase file
+
+Push needs `app/google-services.json`, from the Firebase project (T7). It is not in the repository (it is in
+`.gitignore`): copy it from the shared safe place before `npx expo run:android --device`. Without it the Android
+build fails. The Android package name is `com.eya.alertapp`, as registered in the Firebase project `notifcation-app-7632a`
+(app "Alert App"). Download `google-services.json` from that app's settings in the Firebase console.
+
+## Developer tools
+
+In a development build, open `alertapp://dev-tools` (for example `adb shell am start -d alertapp://dev-tools`)
+to see and copy this phone's FCM token (T13), and to test the alarm (T47).

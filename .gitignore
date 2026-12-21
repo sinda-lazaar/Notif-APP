@@ -71,3 +71,6 @@ Thumbs.db
 # ---------- Tests and logs ----------
 coverage/
 *.log
+
+# Android build log written by scripts/windows/save-build-log.bat
+build-log.txt
