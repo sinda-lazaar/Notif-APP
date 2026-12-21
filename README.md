@@ -6,6 +6,12 @@ Members get it on their phone and confirm with one tap: seen, yes, no, done, or 
 If nobody confirms, the alert is sent again, up to a limit. Then the sender is told.
 Alerts have three levels: normal, important and urgent. An urgent alert rings a locked Android phone like an alarm.
 
+## Test the app on your phone
+
+Want to try Alert App on an Android phone? Follow [docs/TESTING.md](docs/TESTING.md).
+In short: clone the `sinda` branch into `C:\na`, get `.env` and `google-services.json` from Sinda,
+run `scripts\windows\fix-long-paths.bat` once, then `scripts\windows\build-and-run.bat`.
+
 ## Scope of version 1
 
 In scope:
