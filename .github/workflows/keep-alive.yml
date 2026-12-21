@@ -1,0 +1,40 @@
+# T33: keep the real-use Supabase project awake.
+# The free plan pauses a project after one week without activity.
+# This pings it every 3 days. GitHub Actions is free for public repositories.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   REAL_SUPABASE_URL       https://<project-ref>.supabase.co
+#   REAL_SUPABASE_ANON_KEY  the anon (public) key of the real-use project
+#
+# Last ping: the Actions tab > "Keep Supabase awake" shows every run and its time.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the real-use project
+        env:
+          URL: ${{ secrets.REAL_SUPABASE_URL }}
+          KEY: ${{ secrets.REAL_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::REAL_SUPABASE_URL or REAL_SUPABASE_ANON_KEY secret is missing"
+            exit 1
+          fi
+          # A small read that reaches the database. Access rules return no rows
+          # to an anonymous caller, which is fine: the request is what counts.
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "$URL/rest/v1/members?select=id&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Supabase answered HTTP $code at $(date -u +%FT%TZ)"
+          test "$code" = "200"

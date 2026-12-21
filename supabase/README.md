@@ -33,3 +33,85 @@ We use two Supabase projects:
   We need a weekly export of the real-use database, stored in a shared safe place.
 
 Both tasks must have a ticket and an owner.
+
+## Functions
+
+| Function | Task | Called by |
+|---|---|---|
+| `test-push` | T14 | A team member with the service key (curl), to prove a push reaches a phone |
+| `send-alert` | T28 | The sender's app, right after inserting the alert. Creates the confirmation rows and pushes to every recipient token. |
+| `send-reminders` | T30, T31 | pg_cron every minute (T32), service key only. Re-sends to recipients who have not answered, up to the alert's reminder limit. |
+
+Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
+
+```
+supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
+supabase functions deploy test-push --no-verify-jwt
+supabase functions deploy send-alert
+supabase functions deploy send-reminders --no-verify-jwt   # its own token check (T32)
+```
+
+Tests: `deno test --allow-env supabase/functions`
+
+## Reminder job (T32)
+
+The migration `20261220001200_cron_send_reminders.sql` schedules `send-reminders` every minute with pg_cron.
+No key is stored by hand: the database generates a random token in Vault (`reminders_cron_token`), the job sends
+it in the `x-cron-token` header, and the function checks it. Deploy `send-reminders` with **Verify JWT turned off**
+(its own check replaces it).
+
+Before applying that migration, store the project URL once per project (it is not a secret):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+```
+
+| To | Run |
+|---|---|
+| See the job | `select * from cron.job where jobname = 'send-reminders';` |
+| See the last runs | `select * from cron.job_run_details order by start_time desc limit 20;` |
+| Stop it | `select cron.unschedule('send-reminders');` |
+
+## Keep-alive ping (T33)
+
+The free plan pauses a project after one week without activity. The GitHub Actions workflow
+`.github/workflows/keep-alive.yml` sends a small read to the real-use project every 3 days.
+
+- Setup, once: add the repository secrets `REAL_SUPABASE_URL` and `REAL_SUPABASE_ANON_KEY`.
+- Last ping: GitHub, Actions tab, workflow "Keep Supabase awake". Each run shows its time and the HTTP answer.
+- Ping by hand: the same page, "Run workflow".
+- Cost: none. Actions minutes are free for public repositories. No billing card.
+- Note: GitHub turns scheduled workflows off after 60 days without any commit in the repository. If that happens, the Actions page shows a button to turn it back on.
+
+## Weekly database export (T34)
+
+The free plan has no automatic backups. Once a week, the person in charge exports the real-use database.
+
+**Person in charge:** Role B (tasnim). Backup person: TBD by the team.
+
+**Where exports go:** the team's shared safe place (the same one as the signing key, T11). Never this repository.
+The export script refuses to write inside the repository. No GitHub Actions job does it, because this repository is public.
+
+**Every week:**
+
+```bash
+read -s REAL_DB_URL   # Supabase dashboard > Connect > Session pooler, real-use project
+export REAL_DB_URL
+./scripts/export-db.sh "/path/to/shared/safe/place"
+```
+
+**Restore test** (once, then after any big schema change), into the development project:
+
+```bash
+read -s DEV_DB_URL && export DEV_DB_URL
+./scripts/restore-db.sh "/path/to/shared/safe/place/alert-app-real-YYYY-MM-DD.dump"
+```
+
+The restore script restores the `public` schema. The members table points to Supabase Auth users, so the
+development project must have those users, or the restore of `members` fails. For a full test, restore into a
+fresh, empty Supabase project, or restore both `auth` and `public` into a local Postgres with
+`pg_restore --no-owner --no-privileges -d <local db> <file>`.
+
+| Date | Exported by | File | Restore tested? |
+|---|---|---|---|
+| | | | |
