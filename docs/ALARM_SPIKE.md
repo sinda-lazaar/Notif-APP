@@ -7,7 +7,7 @@ Owner: Role D (eya). Goal: an urgent alert rings a **locked** phone with the app
 | Item | Value |
 |---|---|
 | Library | Notifee `@notifee/react-native` 9.1.8 |
-| How | FCM data message → background handler (`src/features/notifications/background.ts`) → Notifee notification on channel `alerts-urgent`, category ALARM, `loopSound` (Android insistent flag: the sound repeats until the user reacts), `fullScreenAction` (shown over the lock screen) |
+| How | FCM data message → background handler (`src/features/notifications/background.ts`) → Notifee notification on channel `alerts-urgent-alarm`, category ALARM, `loopSound` (Android insistent flag: the sound repeats until the user reacts), `fullScreenAction` (shown over the lock screen) |
 | Code | Spike code now lives in `src/features/notifications/alarm.android.ts` (T48), with `channels.ts`, `background.ts`, `app/index.ts` |
 | Watch out | Notifee's last release is from December 2024. Check first that the Android build works with this Expo SDK (React Native 0.88, new architecture). If the build fails, note it here and go to T16. |
 
@@ -17,7 +17,7 @@ Owner: Role D (eya). Goal: an urgent alert rings a **locked** phone with the app
 2. Copy the phone's FCM token from `alertapp://dev-tools`.
 3. Lock the phone. Close the app (swipe it away from recent apps).
 4. Send an urgent test push (Role B, T14):
-   `curl -X POST "$SUPABASE_URL/functions/v1/test-push" -H "Authorization: Bearer $SERVICE_KEY" -H "Content-Type: application/json" -d '{"token":"<token>","urgency":"urgent"}'`
+   `curl -X POST "$SUPABASE_URL/functions/v1/test-push" -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" -d '{"token":"<token>","urgency":"urgent"}'`
 5. Expected: the screen turns on, the alert shows over the lock screen, the phone rings and keeps ringing until you touch it.
 
 ### Results
@@ -28,7 +28,12 @@ Owner: Role D (eya). Goal: an urgent alert rings a **locked** phone with the app
 
 ## T16: Kotlin module (only if T15 is not reliable)
 
-Not started. Skip and close T16 with a note if T15 rings on every test phone.
+Small helper module in `app/modules/alarm`. Notifee still shows the notification. The module does the two things Notifee cannot:
+
+- create the urgent channel with **alarm** sound, so it also rings on a silent phone;
+- show the app over the lock screen **only while an alert rings**.
+
+A full Kotlin alarm is not started: only if T17 shows that Notifee does not ring on a test phone.
 
 ## T17: every test phone
 

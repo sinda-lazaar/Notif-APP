@@ -15,14 +15,15 @@ import type { Answer, ReceivedAlert } from '@/types/contract';
 export default function AlertDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { value: alert, loading, error } = useMyAlert(id);
-  const [shown, setShown] = useState<ReceivedAlert | null>(null);
+  const [shown, setShown] = useState<{ alert: ReceivedAlert; over: ReceivedAlert | null } | null>(null);
   const [saving, setSaving] = useState<Answer | null>(null);
   const [saveError, setSaveError] = useState<{ message: string; retry: Answer; reason?: string } | null>(
     null,
   );
 
   if (loading) return <Loading />;
-  const current = shown && shown.id === alert?.id && shown.my_status !== alert?.my_status ? shown : alert;
+  // The answer just given, until the server's version is loaded again.
+  const current = shown?.over === alert ? shown.alert : alert;
   if (!current) {
     return (
       <View style={styles.screen}>
@@ -36,19 +37,21 @@ export default function AlertDetail() {
     if (!current) return false;
     setSaveError(null);
     setSaving(answer);
-    // Show the answer at once; put it back if saving fails.
-    const before = current;
+    // Show the answer at once; back to the server's version if saving fails.
     setShown({
-      ...current,
-      my_status: answer,
-      my_refusal_reason: answer === 'refused' ? (reason ?? null) : null,
-      my_confirmed_at: new Date().toISOString(),
+      over: alert,
+      alert: {
+        ...current,
+        my_status: answer,
+        my_refusal_reason: answer === 'refused' ? (reason ?? null) : null,
+        my_confirmed_at: new Date().toISOString(),
+      },
     });
     try {
       await data.answer(current.id, answer, reason);
       return true;
     } catch {
-      setShown(before);
+      setShown(null);
       setSaveError({
         message: 'Your answer was not saved. Check your connection and try again.',
         retry: answer,

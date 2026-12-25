@@ -63,9 +63,10 @@ select tests.check((select count(*) from public.members) = 3,
 -- Not logged in: nothing at all
 set local role anon;
 select set_config('request.jwt.claims', '{}', true);
-select tests.check(
-  (select count(*) from public.alerts) = 0 and (select count(*) from public.members) = 0,
-  'someone not logged in reads nothing');
+select tests.check((select count(*) from public.members) = 0,
+  'someone not logged in reads no member');
+select tests.expect_error($$select * from public.alerts$$,
+  'permission denied', 'someone not logged in cannot ask for alerts');
 
 reset role;
 rollback;

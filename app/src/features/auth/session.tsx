@@ -1,8 +1,17 @@
 // Who is logged in (T36). The Supabase session is kept in AsyncStorage, so it
 // survives closing and reopening the app.
 
-import type { Session } from '@supabase/supabase-js';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { AppState } from 'react-native';
 
 import { data } from '@/features/alerts/data';
 import type { Member } from '@/types/contract';
@@ -10,6 +19,8 @@ import type { Member } from '@/types/contract';
 import { removeDeviceToken } from '@/features/notifications/device-token';
 
 import { joinErrorMessage } from '@/features/auth/join-errors';
+import { loadMember } from '@/features/auth/load-member';
+import { memberStore } from '@/features/auth/member-store';
 import { supabase } from '@/lib/supabase';
 
 interface SessionState {
@@ -17,11 +28,8 @@ interface SessionState {
   loading: boolean;
   /** Logged in (in fake-data mode, always true). */
   signedIn: boolean;
-  userId: string | null;
   /** The member row of the logged-in account; null if it has not joined yet. */
   member: Member | null;
-  /** Re-reads the member row, for example after joining. */
-  refreshMember(): Promise<void>;
   /**
    * T37: join with an invitation code. Creates the account first if needed
    * (email + password), then uses the code. Returns a message on failure.
@@ -45,39 +53,65 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(!fake);
   const [member, setMember] = useState<Member | null>(null);
   const [memberLoading, setMemberLoading] = useState(true);
-  const signedIn = fake ? fakeSignedIn : !!session;
+  // Logged in at the last use, and the session is not renewed yet (no network, or still trying).
+  const [restored, setRestored] = useState(false);
+  const latestLoad = useRef(0);
+  const signedIn = fake ? fakeSignedIn : !!session || restored;
   const userId = fake ? (fakeSignedIn ? 'm-me' : null) : (session?.user.id ?? null);
 
   useEffect(() => {
     if (fake) return;
     const auth = supabase().auth;
-    auth.getSession().then(({ data: d }) => {
-      setSession(d.session);
+    (async () => {
+      // First the saved member: without a network, renewing the session can take
+      // 30 seconds and then fail, and an alarm may be ringing.
+      const saved = await memberStore.read();
+      if (saved) {
+        setMember(saved);
+        setRestored(true);
+      }
+      const { data: d, error } = await auth.getSession();
+      if (d.session) setSession(d.session);
+      else if (!isAuthRetryableFetchError(error)) setRestored(false);
       setLoading(false);
+    })();
+    const { data: sub } = auth.onAuthStateChange((event, s) => {
+      // INITIAL_SESSION is also null when there is only no network: getSession above handles the start.
+      if (event === 'INITIAL_SESSION') return;
+      setSession(s);
+      if (event === 'SIGNED_OUT') {
+        setRestored(false);
+        memberStore.write(null);
+      }
     });
-    const { data: sub } = auth.onAuthStateChange((_event, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, [fake]);
 
-  const refreshMember = useCallback(async () => {
+  const refreshMember = useCallback(async (id: string | null) => {
+    const run = ++latestLoad.current;
+    const me = await loadMember(data.getMe, memberStore, id);
+    // A newer load (after joining) or a logout wins over this one.
+    if (run === latestLoad.current) {
+      setMember(me);
+      setMemberLoading(false);
+    }
+    return me;
+  }, []);
+
+  useEffect(() => {
     if (!signedIn) {
+      latestLoad.current++;
+      // One extra render, no loop.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMember(null);
       setMemberLoading(false);
       return;
     }
     setMemberLoading(true);
-    try {
-      setMember(await data.getMe());
-    } catch {
-      setMember(null);
-    } finally {
-      setMemberLoading(false);
-    }
-  }, [signedIn, userId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    refreshMember();
-  }, [refreshMember]);
+    refreshMember(userId);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshMember(userId));
+    return () => sub.remove();
+  }, [signedIn, userId, refreshMember]);
 
   async function joinWithCode(input: { code: string; fullName: string; email?: string; password?: string }) {
     if (fake) {
@@ -102,16 +136,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       p_full_name: input.fullName.trim(),
     });
     if (error && !error.message.includes('already_member')) return joinErrorMessage(error);
-    await refreshMember();
-    return null;
+    const { data: d } = await auth.getSession();
+    const me = await refreshMember(d.session?.user.id ?? null);
+    return me ? null : 'You joined, but your account could not be loaded. Check your connection and try again.';
   }
 
-  const common = { signedIn, userId, member, refreshMember, joinWithCode };
+  const common = { signedIn, member, joinWithCode };
 
   const value: SessionState = fake
     ? {
         ...common,
-        loading: memberLoading,
+        loading: memberLoading && !member,
         signIn: async () => {
           setFakeSignedIn(true);
           return { error: null };
@@ -120,7 +155,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     : {
         ...common,
-        loading: loading || memberLoading,
+        // A known member is shown at once and checked again behind the screen.
+        loading: (loading || memberLoading) && !member,
         signIn: async (email, password) => {
           const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
           return { error };
@@ -128,7 +164,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         signOut: async () => {
           // T45 (Role D): unregister this phone first, while still logged in.
           await removeDeviceToken();
-          await supabase().auth.signOut();
+          // 'local': also works without a network. The default scope then keeps the session.
+          await supabase().auth.signOut({ scope: 'local' });
         },
       };
 

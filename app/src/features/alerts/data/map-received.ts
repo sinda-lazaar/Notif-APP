@@ -7,7 +7,7 @@ export interface ConfirmationWithAlert {
   confirmed_at: string | null;
   alert: {
     id: string;
-    sender_id: string;
+    sender_id: string | null;
     type: ReceivedAlert['type'];
     urgency: ReceivedAlert['urgency'];
     body: string;

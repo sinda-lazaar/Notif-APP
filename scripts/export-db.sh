@@ -22,7 +22,7 @@ stamp="$(date -u +%Y-%m-%d)"
 file="$out_abs/alert-app-real-$stamp.dump"
 
 # Only the app's data: the public schema and the Auth users it points to.
-pg_dump "$REAL_DB_URL" \
+pg_dump --dbname="$REAL_DB_URL" \
   --format=custom --no-owner --no-privileges \
   --schema=public --schema=auth \
   --file="$file"

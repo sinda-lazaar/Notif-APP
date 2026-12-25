@@ -1,34 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-
-import type { SentAlert } from '@/types/contract';
+import { useCallback } from 'react';
 
 import { senderData } from '@/features/alerts/data/sender';
+import { useLive } from '@/features/alerts/data/use-live';
 
-function useLive<T>(load: () => Promise<T>) {
-  const [value, setValue] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(async () => {
-    try {
-      setValue(await load());
-      setError(null);
-    } catch {
-      setError('Could not load. Pull down to try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [load]);
-  useEffect(() => {
-    reload();
-    return senderData.subscribeSent(reload);
-  }, [reload]);
-  return { value, loading, error, reload };
-}
+const ERROR = 'Could not load. Pull down to try again.';
 
 export function useSentAlerts() {
-  return useLive<SentAlert[]>(useCallback(() => senderData.listSentAlerts(), []));
+  return useLive(senderData.listSentAlerts, senderData.subscribeSent, ERROR);
 }
 
 export function useSentAlert(id: string) {
-  return useLive<SentAlert | null>(useCallback(() => senderData.getSentAlert(id), [id]));
+  return useLive(
+    useCallback(() => senderData.getSentAlert(id), [id]),
+    senderData.subscribeSent,
+    ERROR,
+  );
 }

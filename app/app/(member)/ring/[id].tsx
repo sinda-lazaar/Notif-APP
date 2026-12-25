@@ -12,6 +12,11 @@ import type { Answer } from '@/types/contract';
 // T49: full-screen alarm, shown over the lock screen while an urgent alert rings.
 export default function RingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  // A second alert can replace the first on this screen: never mix their text and answers.
+  return <Ring key={id} id={id} />;
+}
+
+function Ring({ id }: { id: string }) {
   const { value: alert } = useMyAlert(id);
   const [ringing, setRinging] = useState<RingRequest | null>(null);
   const [saving, setSaving] = useState<Answer | null>(null);
@@ -33,7 +38,7 @@ export default function RingScreen() {
     try {
       await data.answer(id, a);
       await alarm.stop(id);
-      router.replace('/alerts');
+      router.dismissTo('/alerts');
     } catch {
       setError('Not saved. Check your connection and try again.');
     } finally {
@@ -77,5 +82,6 @@ const styles = StyleSheet.create({
   urgent: { color: '#fff', fontSize: 40, fontWeight: '900', letterSpacing: 2 },
   sender: { color: '#ffcdd2', fontSize: 18 },
   body: { color: '#fff', fontSize: 24, lineHeight: 32 },
-  buttons: { marginTop: 'auto', gap: 12 },
+  // White: the blue button text and the red error text cannot be read on dark red.
+  buttons: { marginTop: 'auto', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#fff' },
 });

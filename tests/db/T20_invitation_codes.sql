@@ -14,6 +14,10 @@ insert into public.invitation_codes (code, created_by) values ('GOODCODE', '0000
 insert into public.invitation_codes (code, created_by, expires_at)
   values ('OLDCODE1', '00000000-0000-0000-0000-0000000000b1', now() - interval '1 day');
 
+select tests.expect_error(
+  $$insert into public.invitation_codes (code, created_by) values ('lowercase1', '00000000-0000-0000-0000-0000000000b1')$$,
+  'invitation_codes_capitals', 'a code that could never be used is refused');
+
 -- A new, signed-up account (not a member yet)
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2"}', true);
@@ -52,6 +56,21 @@ select tests.check((select count(*) from public.invitation_codes) = 3,
 select tests.expect_error(
   $$update public.invitation_codes set used_by = null, used_at = null where code = 'GOODCODE'$$,
   'permission denied', 'nobody can reset a used code from the app');
+
+select tests.expect_error(
+  $$insert into public.invitation_codes (used_at) values (now())$$,
+  'row-level security', 'a responsible cannot create a code that is already used');
+
+-- The account that joined is deleted
+reset role;
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000b2';
+select tests.check(
+  not exists (select 1 from public.members where id = '00000000-0000-0000-0000-0000000000b2'),
+  'an account that joined with a code can be deleted');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b3"}', true);
+select tests.expect_error($$select public.join_with_code('GOODCODE', 'Other')$$,
+  'code_already_used', 'the code of a deleted account stays used');
 
 reset role;
 rollback;

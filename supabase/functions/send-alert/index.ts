@@ -1,9 +1,11 @@
 // T28: send an alert to its recipients through FCM.
 //
-// Called by the sender's app right after it inserted the alert (T42):
+// Called by the sender's app right after create_alert saved the alert (T42).
+// Deployed with "Verify JWT" off: callerId checks the user.
 //   supabase.functions.invoke("send-alert", { body: { alert_id, recipient_ids } })
 
-import { readServiceAccount, sendFcm } from "../_shared/fcm.ts";
+import { deliver } from "../_shared/deliver.ts";
+import { getAccessToken, readServiceAccount } from "../_shared/fcm.ts";
 import { alertPush, type AlertForPush } from "../_shared/push.ts";
 import { callerId, serviceClient } from "../_shared/supabase.ts";
 
@@ -47,6 +49,8 @@ Deno.serve(async (req) => {
   const rows = (targets ?? []) as { member_id: string; token: string | null }[];
   // Read the Firebase credential only when a push is really sent.
   const sa = rows.some((r) => r.token) ? readServiceAccount() : null;
+  // Once, before the loop: 40 pushes at the same time would each ask Google for a token.
+  if (sa) await getAccessToken(sa);
   const summary = { recipients: new Set(rows.map((r) => r.member_id)).size, sent: 0, failed: 0, without_token: 0 };
 
   await Promise.all(rows.map(async (row) => {
@@ -55,16 +59,9 @@ Deno.serve(async (req) => {
       console.warn(`send-alert: member ${row.member_id} has no device token (alert ${input.alert_id})`);
       return;
     }
-    const result = await sendFcm(sa, alertPush(row.token, alert as AlertForPush, senderName));
-    if (result.ok) {
-      summary.sent++;
-      return;
-    }
-    summary.failed++;
-    console.error(`send-alert: push failed for member ${row.member_id}: ${result.status} ${result.error}`);
-    if (result.unregistered) {
-      await db.from("device_tokens").delete().eq("token", row.token);
-    }
+    const message = alertPush(row.token, alert as AlertForPush, senderName);
+    if (await deliver(db, sa, message, `send-alert: push for member ${row.member_id}`)) summary.sent++;
+    else summary.failed++;
   }));
 
   return json(summary);

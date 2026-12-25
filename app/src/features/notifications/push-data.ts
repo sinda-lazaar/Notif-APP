@@ -1,5 +1,5 @@
 // Reads an FCM data message (data contract, push format) safely.
-import { type AlertType, URGENCIES, type Urgency } from '@/types/contract';
+import { ALERT_TYPES, type AlertType, URGENCIES, type Urgency } from '@/types/contract';
 
 export type PushKind = 'alert' | 'reminder' | 'limit_reached' | 'test';
 
@@ -15,7 +15,6 @@ export interface PushData {
 }
 
 const KINDS: PushKind[] = ['alert', 'reminder', 'limit_reached', 'test'];
-const TYPES: AlertType[] = ['meeting', 'task', 'message'];
 
 export function parsePushData(data: Record<string, unknown> | undefined | null): PushData | null {
   if (!data) return null;
@@ -25,7 +24,7 @@ export function parsePushData(data: Record<string, unknown> | undefined | null):
   const urgency = (URGENCIES as readonly string[]).includes(str('urgency'))
     ? (str('urgency') as Urgency)
     : 'normal';
-  const type = TYPES.includes(str('type') as AlertType) ? (str('type') as AlertType) : null;
+  const type = ALERT_TYPES.includes(str('type') as AlertType) ? (str('type') as AlertType) : null;
   return {
     kind,
     alertId: str('alert_id') || null,

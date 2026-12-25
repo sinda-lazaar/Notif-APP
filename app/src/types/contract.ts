@@ -35,7 +35,8 @@ export interface Member {
 
 export interface Alert {
   id: string;
-  sender_id: string;
+  /** null: the sender's account was deleted. */
+  sender_id: string | null;
   type: AlertType;
   urgency: Urgency;
   body: string;

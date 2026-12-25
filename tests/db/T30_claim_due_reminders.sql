@@ -33,6 +33,8 @@ select tests.check(
   'only the recipient who has not confirmed, under the limit, and waited long enough is picked');
 select tests.check((select reminder_count from run1) = 1 and (select token from run1) = 'late-phone-000000000',
   'the reminder count goes up by 1 and the token comes back');
+select tests.check((select type = 'task' and urgency = 'urgent' and body = 'Go' and sender_name = 'S' from run1),
+  'the alert and its sender come with the reminder');
 select tests.check(
   (select reminders_sent from public.confirmations where member_id = '00000000-0000-0000-0000-000000000403') = 0,
   'a recipient who confirmed gets no reminder');

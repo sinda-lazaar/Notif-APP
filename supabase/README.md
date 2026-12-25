@@ -38,16 +38,21 @@ Both tasks must have a ticket and an owner.
 
 | Function | Task | Called by |
 |---|---|---|
-| `test-push` | T14 | A team member with the service key (curl), to prove a push reaches a phone |
+| `test-push` | T14 | A team member with the secret key (curl, `apikey` header), to prove a push reaches a phone |
 | `send-alert` | T28 | The sender's app, right after inserting the alert. Creates the confirmation rows and pushes to every recipient token. |
-| `send-reminders` | T30, T31 | pg_cron every minute (T32), service key only. Re-sends to recipients who have not answered, up to the alert's reminder limit. |
+| `send-reminders` | T30, T31 | pg_cron every minute (T32), or a person with the secret key. Re-sends to recipients who have not answered, up to the alert's reminder limit. |
+
+The functions use the project's secret key (`SUPABASE_SECRET_KEYS`, set by Supabase), or the older service_role key where
+there is none.
+
+Order when you deploy: migrations first, then the functions, then the app.
 
 Secret needed: `FCM_SERVICE_ACCOUNT`, the Firebase service-account JSON (T7):
 
 ```
 supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
 supabase functions deploy test-push --no-verify-jwt
-supabase functions deploy send-alert
+supabase functions deploy send-alert --no-verify-jwt       # checks the user itself
 supabase functions deploy send-reminders --no-verify-jwt   # its own token check (T32)
 ```
 
@@ -69,7 +74,8 @@ select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
 | To | Run |
 |---|---|
 | See the job | `select * from cron.job where jobname = 'send-reminders';` |
-| See the last runs | `select * from cron.job_run_details order by start_time desc limit 20;` |
+| See if the last runs worked (status 200) | `select created, status_code, content, error_msg from net._http_response order by created desc limit 20;` |
+| See if the job started (it says "succeeded" even when the function failed) | `select * from cron.job_run_details order by start_time desc limit 20;` |
 | Stop it | `select cron.unschedule('send-reminders');` |
 
 ## Keep-alive ping (T33)
@@ -107,10 +113,15 @@ read -s DEV_DB_URL && export DEV_DB_URL
 ./scripts/restore-db.sh "/path/to/shared/safe/place/alert-app-real-YYYY-MM-DD.dump"
 ```
 
-The restore script restores the `public` schema. The members table points to Supabase Auth users, so the
-development project must have those users, or the restore of `members` fails. For a full test, restore into a
-fresh, empty Supabase project, or restore both `auth` and `public` into a local Postgres with
-`pg_restore --no-owner --no-privileges -d <local db> <file>`.
+The restore script restores only the **rows** of the `public` schema. Before it, the project needs:
+
+1. every migration in `migrations/` applied: the tables, access rules and privileges come from there;
+2. the Auth users of the export, because the members table points to them. In a project without any account
+   (a new one, after losing the real-use project) the script restores them too. If other accounts exist, the restore
+   of `members` fails and the old data stays.
+
+Never restore the structure with `pg_restore --no-privileges --clean`: it drops the privileges, and then any member
+can make themselves responsible.
 
 | Date | Exported by | File | Restore tested? |
 |---|---|---|---|

@@ -7,7 +7,9 @@ import { Choice } from '@/components/choice';
 import { RecipientPicker } from '@/components/recipient-picker';
 import { Button, ErrorText, Field, colors } from '@/components/ui';
 import { data } from '@/features/alerts/data';
+import { retryUntilDone } from '@/lib/retry';
 import { senderData } from '@/features/alerts/data/sender';
+import { deliveryResult } from '@/features/alerts/delivery';
 import { isResponsible } from '@/features/auth/roles';
 import { sendFormProblems, urgencyOptions } from '@/features/alerts/send-form';
 import { useSession } from '@/features/auth/session';
@@ -26,6 +28,7 @@ export default function SendAlert() {
   const [members, setMembers] = useState<Member[]>([]);
   const [type, setType] = useState<AlertType | null>(null);
   const [body, setBody] = useState('');
+  const [membersError, setMembersError] = useState<string | null>(null);
   const [recipientIds, setRecipientIds] = useState<string[]>([]);
   const [urgency, setUrgency] = useState<Urgency | null>(null);
   const [problems, setProblems] = useState<ReturnType<typeof sendFormProblems>>({});
@@ -33,16 +36,21 @@ export default function SendAlert() {
   const [result, setResult] = useState<{
     ok: boolean;
     text: string;
-    retry?: { alertId: string };
+    retry?: { alertId: string; recipientIds: string[] };
     follow?: string;
   } | null>(null);
 
-  useEffect(() => {
-    data
-      .listMembers()
-      .then(setMembers)
-      .catch(() => setMembers([]));
-  }, []);
+  useEffect(
+    () =>
+      retryUntilDone(
+        async () => {
+          setMembers(await data.listMembers());
+          setMembersError(null);
+        },
+        () => setMembersError('Could not load the members. Trying again…'),
+      ),
+    [],
+  );
 
   // T43: the role comes from the database (session.member), never from the phone.
   const urgencies = urgencyOptions(isResponsible(member));
@@ -71,14 +79,17 @@ export default function SendAlert() {
     const r = await senderData.sendAlert({ type: type!, urgency: urgency!, body, recipientIds });
     setBusy(false);
     if (r.ok) {
-      setResult({ ok: true, text: `Alert sent to ${recipientIds.length} member(s).`, follow: r.alertId });
-      setBody('');
-      setRecipientIds([]);
+      const d = deliveryResult(r.delivery);
+      setResult({ ...d, follow: r.alertId, retry: d.ok ? undefined : { alertId: r.alertId, recipientIds } });
+      if (d.ok) {
+        setBody('');
+        setRecipientIds([]);
+      }
     } else if (r.reason === 'not_delivered') {
       setResult({
         ok: false,
         text: 'The alert was saved but the push was not sent.',
-        retry: { alertId: r.alertId },
+        retry: { alertId: r.alertId, recipientIds },
       });
     } else if (r.reason === 'urgent_not_allowed') {
       setResult({
@@ -86,19 +97,17 @@ export default function SendAlert() {
         text: 'The database refused this urgent alert: only responsibles can send urgent alerts.',
       });
     } else {
-      setResult({ ok: false, text: 'The alert was not sent. Check your connection and try again.' });
+      setResult({ ok: false, text: 'We could not confirm that the alert was sent. Look in Sent alerts before you send it again.' });
     }
   }
 
-  async function retry(alertId: string) {
+  // The recipients of that alert: the selection on the screen can have changed since.
+  async function retry(alertId: string, recipientIds: string[]) {
     setBusy(true);
     const r = await senderData.retryDelivery(alertId, recipientIds);
     setBusy(false);
-    setResult(
-      r.ok
-        ? { ok: true, text: 'Alert sent.', follow: alertId }
-        : { ok: false, text: 'Still not sent. Try again.', retry: { alertId } },
-    );
+    const d = r.ok ? deliveryResult(r.delivery) : { ok: false, text: 'Still not sent. Try again.' };
+    setResult({ ...d, follow: r.ok ? alertId : undefined, retry: d.ok ? undefined : { alertId, recipientIds } });
   }
 
   return (
@@ -115,7 +124,7 @@ export default function SendAlert() {
         <Field label="Text" value={body} onChangeText={setBody} multiline maxLength={2001} />
         <ErrorText>{problems.body}</ErrorText>
         <RecipientPicker members={members} selected={recipientIds} onChange={setRecipientIds} />
-        <ErrorText>{problems.recipientIds}</ErrorText>
+        <ErrorText>{membersError ?? problems.recipientIds}</ErrorText>
         <Choice
           label="Urgency"
           options={urgencies.map((u) => ({ value: u, label: URGENCY_LABELS[u], color: urgencyColor[u] }))}
@@ -133,7 +142,7 @@ export default function SendAlert() {
           </Text>
         )}
         {result?.retry && (
-          <Button title="Try sending again" kind="secondary" onPress={() => retry(result.retry!.alertId)} />
+          <Button title="Try sending again" kind="secondary" onPress={() => retry(result.retry!.alertId, result.retry!.recipientIds)} />
         )}
         {result?.follow && (
           <Button

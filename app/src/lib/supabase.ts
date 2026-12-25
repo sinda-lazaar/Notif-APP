@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import { configResult } from '@/lib/env';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 
 let client: SupabaseClient | null = null;
 
@@ -17,6 +18,7 @@ export function supabase(): SupabaseClient {
     throw new Error(`Missing in app/.env: ${configResult.missing.join(', ')}`);
   }
   client = createClient(configResult.config.supabaseUrl, configResult.config.supabaseAnonKey, {
+    global: { fetch: fetchWithTimeout },
     auth: {
       storage: AsyncStorage,
       autoRefreshToken: true,

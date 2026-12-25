@@ -10,13 +10,31 @@ import notifee, {
   type Notification,
   TriggerType,
 } from '@notifee/react-native';
+import { requireNativeModule } from 'expo';
 
 import { type Alarm, RING_PREFIX, type RingRequest } from '@/features/notifications/alarm-types';
-import type { AlertType } from '@/types/contract';
+import { ANSWERS_BY_TYPE, type AlertType, STATUS_LABELS } from '@/types/contract';
 
-import { CHANNEL_IDS, ensureChannels } from '@/features/notifications/channels';
+import { CHANNEL_IDS } from '@/features/notifications/channels';
 
 import { CONFIRM_ACTION } from '@/features/notifications/alarm-actions';
+
+/** app/modules/alarm (Kotlin). A build made before it existed fails here: rebuild the app. */
+const native = requireNativeModule<{
+  createAlarmChannel(id: string, name: string, description: string): Promise<void>;
+  setShowOverLockScreen(show: boolean): Promise<void>;
+}>('AlertAlarm');
+
+async function prepare(): Promise<void> {
+  await native.createAlarmChannel(
+    CHANNEL_IDS.urgent,
+    'Urgent alerts (alarm)',
+    'Rings like an alarm until you answer, also on a silent phone.',
+  );
+  await notifee.deleteChannel('alerts-urgent');
+  // Before the notification: an app that is already running opens right after it.
+  await native.setShowOverLockScreen(true);
+}
 
 function ringNotification(r: RingRequest): Notification {
   return {
@@ -32,24 +50,24 @@ function ringNotification(r: RingRequest): Notification {
       loopSound: true,
       ongoing: true,
       autoCancel: false,
-      // Opens the app over the lock screen (MainActivity has showWhenLocked,
-      // see plugins/with-show-over-lock-screen.js); the app then shows /ring/[id].
+      // Opens the app over the lock screen (allowed only while ringing, see
+      // modules/alarm); the app then shows /ring/[id].
       fullScreenAction: { id: 'default' },
       pressAction: { id: 'default' },
       // Quick answer straight from the notification, handled in background.ts.
-      actions: r.type ? [{ title: 'Confirm', pressAction: { id: CONFIRM_ACTION } }] : [],
+      actions: r.type ? [{ title: STATUS_LABELS[ANSWERS_BY_TYPE[r.type][0]], pressAction: { id: CONFIRM_ACTION } }] : [],
     },
   };
 }
 
 export const alarm: Alarm = {
   async ring(r) {
-    await ensureChannels();
+    await prepare();
     await notifee.displayNotification(ringNotification(r));
   },
   async ringLater(r, seconds) {
-    await ensureChannels();
     if (seconds <= 0) return alarm.ring(r);
+    await prepare();
     await notifee.createTriggerNotification(ringNotification(r), {
       type: TriggerType.TIMESTAMP,
       timestamp: Date.now() + seconds * 1000,
@@ -57,6 +75,9 @@ export const alarm: Alarm = {
   },
   async stop(alertId) {
     await notifee.cancelNotification(RING_PREFIX + alertId);
+    // Android can still list the one just cancelled.
+    const others = (await alarm.ringing()).filter((r) => r.alertId !== alertId);
+    if (others.length === 0) await native.setShowOverLockScreen(false);
   },
   async ringing() {
     const shown = await notifee.getDisplayedNotifications();

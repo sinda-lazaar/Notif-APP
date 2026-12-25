@@ -1,22 +1,17 @@
 // T14: send a test push to a token pasted by hand (from T13).
 //
-// Call (service key only, never from the app):
+// Call (secret key only, never from the app):
 //   curl -X POST "$SUPABASE_URL/functions/v1/test-push" \
-//     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+//     -H "apikey: $SUPABASE_SECRET_KEY" \
 //     -H "Content-Type: application/json" \
 //     -d '{"token":"<FCM token>","urgency":"urgent"}'
 
 import { readServiceAccount, sendFcm } from "../_shared/fcm.ts";
-
-function isServiceRole(req: Request): boolean {
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const auth = req.headers.get("Authorization") ?? "";
-  return !!key && auth === `Bearer ${key}`;
-}
+import { isServiceRole } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("POST only", { status: 405 });
-  if (!isServiceRole(req)) return new Response("Service key required", { status: 403 });
+  if (!isServiceRole(req)) return new Response("Secret key required", { status: 403 });
 
   let body: { token?: string; urgency?: string };
   try {

@@ -10,7 +10,7 @@ export interface DataSource {
   /** "fake" or "supabase", shown on development screens. */
   readonly kind: 'fake' | 'supabase';
 
-  /** The logged-in member, or null if the account is not a member. */
+  /** The logged-in member, or null if the account is not a member. Throws if the server cannot be asked. */
   getMe(): Promise<Member | null>;
 
   /** Everyone who can receive an alert. */

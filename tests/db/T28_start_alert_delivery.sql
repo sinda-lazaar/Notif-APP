@@ -60,4 +60,14 @@ select tests.check((select count(*) from public.confirmations) = 2,
   'calling it again creates no new row');
 
 reset role;
+update public.confirmations set status = 'yes' where member_id = '00000000-0000-0000-0000-000000000302';
+set local role service_role;
+select tests.check(
+  (select array_agg(member_id) from public.start_alert_delivery('00000000-0000-0000-0000-0000000a1e30',
+     array['00000000-0000-0000-0000-000000000302', '00000000-0000-0000-0000-000000000303']::uuid[],
+     '00000000-0000-0000-0000-000000000301'))
+  = array['00000000-0000-0000-0000-000000000303']::uuid[],
+  'sending again skips a recipient who already answered');
+
+reset role;
 rollback;

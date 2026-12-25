@@ -8,6 +8,7 @@ import notifee, { AuthorizationStatus } from '@notifee/react-native';
 import { deleteToken, getMessaging } from '@react-native-firebase/messaging';
 import { Platform } from 'react-native';
 
+import { retryUntilDone } from '@/lib/retry';
 import { supabase } from '@/lib/supabase';
 
 import { getFcmToken, watchFcmToken } from '@/features/notifications/fcm';
@@ -18,11 +19,7 @@ const STORED_TOKEN_KEY = 'alert-app.fcm-token';
 export async function ensureNotificationPermission(): Promise<boolean> {
   const settings = await notifee.getNotificationSettings();
   if (settings.authorizationStatus === AuthorizationStatus.AUTHORIZED) return true;
-  if (settings.authorizationStatus === AuthorizationStatus.DENIED) {
-    // Android does not show the question again once refused: T50 explains how to fix it.
-    const again = await notifee.requestPermission();
-    return again.authorizationStatus === AuthorizationStatus.AUTHORIZED;
-  }
+  // Android does not show the question again once refused: T50 explains how to fix it.
   const result = await notifee.requestPermission();
   return result.authorizationStatus === AuthorizationStatus.AUTHORIZED;
 }
@@ -39,20 +36,21 @@ async function save(token: string): Promise<void> {
 /** Saves this phone's token for the logged-in member, and keeps it up to date. Returns a stop function. */
 export function startDeviceTokenSync(onError: (message: string) => void): () => void {
   let stopped = false;
-  (async () => {
-    try {
+  // Until this works the member gets no alerts: keep trying.
+  const stopTrying = retryUntilDone(
+    async () => {
       await ensureNotificationPermission();
       const token = await getFcmToken();
       if (!stopped) await save(token);
-    } catch (e) {
-      onError(`Could not register this phone for alerts: ${(e as Error).message}`);
-    }
-  })();
+    },
+    (e) => onError(`Could not register this phone for alerts: ${e.message}`),
+  );
   const unwatch = watchFcmToken((token) => {
     if (!stopped) save(token).catch((e: Error) => onError(e.message));
   });
   return () => {
     stopped = true;
+    stopTrying();
     unwatch();
   };
 }

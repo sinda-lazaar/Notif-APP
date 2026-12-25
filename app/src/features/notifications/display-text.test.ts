@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { notificationText, targetPath } from '@/features/notifications/display-text';
+import { notificationId, notificationText, targetPath } from '@/features/notifications/display-text';
 import { parsePushData } from '@/features/notifications/push-data';
 
 test('an alert notification names the sender and opens the alert', () => {
@@ -31,4 +31,13 @@ test('the limit-reached notification names the recipient and opens the tracking 
   const p = parsePushData({ kind: 'limit_reached', alert_id: 'a9', recipient_name: 'Eya', body: 'Go' })!;
   assert.match(notificationText(p).title, /Eya never answered/);
   assert.equal(targetPath(p), '/tracking/a9');
+});
+
+test('two members who never answered give two notifications, a repeated reminder only one', () => {
+  const never = (recipient_name: string) =>
+    notificationId(parsePushData({ kind: 'limit_reached', alert_id: 'a9', recipient_name })!);
+  assert.notEqual(never('Eya'), never('Adem'));
+  const reminder = (reminder_count: string) =>
+    notificationId(parsePushData({ kind: 'reminder', alert_id: 'a9', reminder_count })!);
+  assert.equal(reminder('1'), reminder('2'));
 });

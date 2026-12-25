@@ -3,28 +3,53 @@
 
 import type { Member } from '@/types/contract';
 
+import { retryUntilDone } from '@/lib/retry';
 import { supabase } from '@/lib/supabase';
 
 import { type ConfirmationWithAlert, RECEIVED_SELECT, toReceived } from '@/features/alerts/data/map-received';
 import type { DataSource } from '@/features/alerts/data/source';
 
-async function myId(): Promise<string> {
+/** The lists show the latest alerts only. */
+export const LIST_LIMIT = 100;
+
+export async function myId(): Promise<string> {
   const { data } = await supabase().auth.getSession();
   const id = data.session?.user.id;
   if (!id) throw new Error('Not logged in');
   return id;
 }
 
+/** Calls onChange when a confirmation changes, and at each (re)connection: changes missed meanwhile are not sent again. */
+export function liveConfirmations(only: (myId: string) => { filter?: string }, onChange: () => void): () => void {
+  let channel: ReturnType<ReturnType<typeof supabase>['channel']> | null = null;
+  let stopped = false;
+  // After a start without a network there is no session yet: try again.
+  const stopTrying = retryUntilDone(async () => {
+    const id = await myId();
+    if (stopped) return;
+    // Unique name: channel(name) returns an already-subscribed channel when two screens share a name.
+    channel = supabase()
+      .channel(`confirmations-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'confirmations', ...only(id) }, () => onChange())
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') onChange();
+      });
+  });
+  return () => {
+    stopped = true;
+    stopTrying();
+    if (channel) supabase().removeChannel(channel);
+  };
+}
+
 export function createSupabaseSource(): DataSource {
   return {
     kind: 'supabase',
     async getMe() {
-      const { data: auth } = await supabase().auth.getUser();
-      if (!auth.user) return null;
       const { data, error } = await supabase()
         .from('members')
         .select('id, full_name, role, created_at')
-        .eq('id', auth.user.id)
+        .eq('id', await myId())
         .maybeSingle();
       if (error) throw error;
       return (data as Member | null) ?? null;
@@ -41,7 +66,9 @@ export function createSupabaseSource(): DataSource {
       const { data, error } = await supabase()
         .from('confirmations')
         .select(RECEIVED_SELECT)
-        .eq('member_id', await myId());
+        .eq('member_id', await myId())
+        .order('last_sent_at', { ascending: false })
+        .limit(LIST_LIMIT);
       if (error) throw error;
       return toReceived((data ?? []) as unknown as ConfirmationWithAlert[]);
     },
@@ -65,26 +92,8 @@ export function createSupabaseSource(): DataSource {
       if (error) throw error;
       if (!data || data.length === 0) throw new Error('Answer not saved.');
     },
-    subscribeMyAlerts(onChange) {
-      // New alerts arrive as new confirmation rows; answers as updates.
-      // Realtime applies the access rules, so only my rows come through.
-      let channel: ReturnType<ReturnType<typeof supabase>['channel']> | null = null;
-      let stopped = false;
-      myId().then((id) => {
-        if (stopped) return;
-        channel = supabase()
-          .channel(`my-alerts-${id}`)
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'confirmations', filter: `member_id=eq.${id}` },
-            () => onChange(),
-          )
-          .subscribe();
-      });
-      return () => {
-        stopped = true;
-        if (channel) supabase().removeChannel(channel);
-      };
-    },
+    // New alerts arrive as new confirmation rows; answers as updates.
+    // Realtime applies the access rules, so only my rows come through.
+    subscribeMyAlerts: (onChange) => liveConfirmations((id) => ({ filter: `member_id=eq.${id}` }), onChange),
   };
 }

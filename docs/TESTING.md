@@ -85,6 +85,13 @@ npx expo run:android --device   # first time, or after native changes
 npx expo start --dev-client     # later times
 ```
 
+To test the alarm on a locked phone with the app closed, install the release build. The development
+build cannot start in that situation: its developer menu crashes with `App react context shouldn't be created before`.
+
+```bash
+npx expo run:android --device --variant release
+```
+
 ## 6. Create your account
 
 There is no screen yet for creating invitation codes, so the first accounts are set up by someone with access
@@ -126,7 +133,7 @@ Use at least two phones: one responsible (sender) and one member (receiver).
 | 4 | Member: open it and tap **Seen**, then **Yes** / **Done** | The sender's **Tracking** screen updates within seconds. |
 | 5 | Member: **Refuse** with a reason | The sender sees the refusal and the reason. |
 | 6 | Responsible: send an alert and don't answer it on the member's phone | It is sent again about once a minute, up to the alert's reminder limit (3 by default); then the sender is told. |
-| 7 | Responsible: send an **urgent** alert while the member's phone is **locked and silent** | The phone rings like an alarm over the lock screen until the member answers or stops it. |
+| 7 | Responsible: send an **urgent** alert while the member's phone is **locked and silent** | The phone rings like an alarm over the lock screen until the member answers or stops it. **Stop ringing and open** asks to unlock the phone first. |
 | 8 | Member account: try to send an urgent alert | Not allowed: only responsibles send urgent alerts. |
 | 9 | Settings → **Developer tools** → **Ring the alarm**, then **Stop ringing** | The alarm rings, then stops. |
 

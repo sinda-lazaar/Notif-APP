@@ -1,25 +1,18 @@
-import { Stack, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Stack, router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, colors } from '@/components/ui';
 import { data } from '@/features/alerts/data';
-import { getPhoneSetupStatus } from '@/features/notifications/phone-setup';
+import { usePhoneSetupStatus } from '@/features/notifications/use-phone-setup-status';
 import { useSession } from '@/features/auth/session';
 
 // T51: the member checks their account and their phone setup.
 export default function Settings() {
   const { member, signOut } = useSession();
-  const [notificationsAllowed, setNotificationsAllowed] = useState<boolean | null>(null);
+  const [phone] = usePhoneSetupStatus();
+  const notificationsAllowed = phone?.notificationsAllowed ?? null;
   const [busy, setBusy] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      getPhoneSetupStatus()
-        .then((s) => setNotificationsAllowed(s.notificationsAllowed))
-        .catch(() => setNotificationsAllowed(null));
-    }, []),
-  );
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -70,7 +63,11 @@ export default function Settings() {
         busy={busy}
         onPress={async () => {
           setBusy(true);
-          await signOut();
+          try {
+            await signOut();
+          } finally {
+            setBusy(false);
+          }
         }}
       />
     </ScrollView>

@@ -92,17 +92,24 @@ export async function getAccessToken(sa: ServiceAccount): Promise<string> {
 }
 
 export async function sendFcm(sa: ServiceAccount, message: FcmMessage): Promise<SendResult> {
-  const accessToken = await getAccessToken(sa);
-  const res = await fetch(
-    `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
-    },
-  );
-  if (res.ok) return { ok: true };
-  const error = await res.text();
+  let res: Response;
+  let error: string;
+  try {
+    const accessToken = await getAccessToken(sa);
+    res = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      },
+    );
+    if (res.ok) return { ok: true };
+    error = await res.text();
+  } catch (e) {
+    // One failed push must not stop the pushes to the other phones.
+    return { ok: false, unregistered: false, status: 0, error: String(e) };
+  }
   // FCM answers 404 UNREGISTERED (or 400 INVALID_ARGUMENT on the token) for
   // tokens that will never work again. The caller can delete them.
   const unregistered = res.status === 404 || /UNREGISTERED|registration-token-not-registered/.test(error);

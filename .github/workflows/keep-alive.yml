@@ -4,7 +4,7 @@
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   REAL_SUPABASE_URL       https://<project-ref>.supabase.co
-#   REAL_SUPABASE_ANON_KEY  the anon (public) key of the real-use project
+#   REAL_SUPABASE_ANON_KEY  the publishable (or older anon) key of the real-use project
 #
 # Last ping: the Actions tab > "Keep Supabase awake" shows every run and its time.
 
@@ -35,6 +35,6 @@ jobs:
           # to an anonymous caller, which is fine: the request is what counts.
           code=$(curl -s -o /dev/null -w "%{http_code}" \
             "$URL/rest/v1/members?select=id&limit=1" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            -H "apikey: $KEY")
           echo "Supabase answered HTTP $code at $(date -u +%FT%TZ)"
           test "$code" = "200"

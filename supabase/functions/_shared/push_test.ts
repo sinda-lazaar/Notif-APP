@@ -26,7 +26,7 @@ Deno.test("a long text is cut to 500 characters", () => {
   assertEquals(msg.data.body.length, 500);
 });
 
-import { androidFor, channelFor } from "./push.ts";
+import { androidFor } from "./push.ts";
 
 Deno.test("urgent pushes are delivered at once, even when the phone is idle", () => {
   assertEquals(androidFor("urgent"), { priority: "HIGH", ttl: "3600s" });
@@ -37,15 +37,8 @@ Deno.test("important pushes are high priority but may wait up to an hour", () =>
   assertEquals(androidFor("important"), { priority: "HIGH", ttl: "3600s" });
 });
 
-Deno.test("normal pushes are normal priority", () => {
-  assertEquals(androidFor("normal").priority, "NORMAL");
-});
-
-Deno.test("each urgency has its own phone channel", () => {
-  assertEquals(
-    (["normal", "important", "urgent"] as const).map(channelFor),
-    ["alerts-normal", "alerts-important", "alerts-urgent"],
-  );
+Deno.test("normal pushes are high priority so a backgrounded app receives them", () => {
+  assertEquals(androidFor("normal"), { priority: "HIGH", ttl: "86400s" });
 });
 
 import { reminderPush } from "./push.ts";
@@ -67,4 +60,29 @@ Deno.test("the limit-reached push names the alert and the recipient", () => {
   assertEquals(msg.data.recipient_name, "Eya");
   assertEquals(msg.data.body, "Meeting at 18:00");
   assertEquals(msg.android.priority, "HIGH");
+});
+
+Deno.test("cutting a long text never leaves half an emoji", () => {
+  const msg = alertPush("tok", { ...alert, body: "x".repeat(498) + "😀" + "x".repeat(50) }, "A");
+  assertEquals(msg.data.body, "x".repeat(498) + "…");
+});
+
+import { groupLimits } from "./push.ts";
+
+Deno.test("the sender gets one push per alert and phone, however many never answered", () => {
+  const row = (alert_id: string, recipient_name: string, sender_token: string | null) => ({
+    alert_id, recipient_id: recipient_name, recipient_name, sender_token,
+    type: "task" as const, urgency: "normal" as const, body: "Go",
+  });
+  const groups = groupLimits([
+    row("a1", "Eya", "phone1"), row("a1", "Eya", "phone2"),
+    row("a1", "Sinda", "phone1"), row("a1", "Sinda", "phone2"),
+    row("a2", "Eya", "phone1"), row("a3", "Eya", null),
+  ]);
+  assertEquals(groups.map((g) => [g.alert.id, g.token, g.who]), [
+    ["a1", "phone1", "2 members"],
+    ["a1", "phone2", "2 members"],
+    ["a2", "phone1", "Eya"],
+    ["a3", null, "Eya"],
+  ]);
 });

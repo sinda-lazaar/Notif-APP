@@ -1,29 +1,21 @@
-import { Stack, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Stack, router } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, colors } from '@/components/ui';
 import {
   askNotifications,
-  getPhoneSetupStatus,
   markPhoneSetupDone,
   openBatterySettings,
   openBrandSettings,
   openFullScreenSettings,
   openNotificationSettings,
-  type PhoneSetupStatus,
 } from '@/features/notifications/phone-setup';
+import { usePhoneSetupStatus } from '@/features/notifications/use-phone-setup-status';
 
 // T50: set up the phone so alerts are not blocked. Shown once at first start,
 // and can be reopened from Settings.
 export default function PhoneSetup() {
-  const [status, setStatus] = useState<PhoneSetupStatus | null>(null);
-  const refresh = useCallback(() => {
-    getPhoneSetupStatus()
-      .then(setStatus)
-      .catch(() => setStatus(null));
-  }, []);
-  useFocusEffect(refresh);
+  const [status, refresh] = usePhoneSetupStatus();
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -91,8 +83,8 @@ export default function PhoneSetup() {
       />
       {status && !status.notificationsAllowed && (
         <Text style={styles.warn}>
-          Notifications are off: you will not receive alerts. You can fix it later in Settings, "Set up this
-          phone".
+          Notifications are off: you will not receive alerts. You can fix it later in Settings, “Set up this
+          phone”.
         </Text>
       )}
     </ScrollView>

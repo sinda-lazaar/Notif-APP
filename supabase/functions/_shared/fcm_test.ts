@@ -1,6 +1,6 @@
 // Run: deno test supabase/functions
 import { assert, assertEquals } from "./test_assert.ts";
-import { signJwt } from "./fcm.ts";
+import { sendFcm, signJwt } from "./fcm.ts";
 
 async function makeServiceAccount() {
   const pair = await crypto.subtle.generateKey(
@@ -50,4 +50,16 @@ Deno.test("a key pasted with escaped newlines still works", async () => {
   const escaped = { ...sa, private_key: sa.private_key.replace(/\n/g, "\\n") };
   const jwt = await signJwt(escaped, 1_700_000_000);
   assertEquals(jwt.split(".").length, 3);
+});
+
+Deno.test("a push that cannot reach Google is reported, not thrown", async () => {
+  const { sa } = await makeServiceAccount();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => Promise.reject(new TypeError("network down"));
+  try {
+    const result = await sendFcm(sa, { token: "t", data: {}, android: { priority: "HIGH" } });
+    assertEquals(result, { ok: false, unregistered: false, status: 0, error: "TypeError: network down" });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

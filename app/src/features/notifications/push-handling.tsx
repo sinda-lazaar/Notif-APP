@@ -7,15 +7,17 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/components/ui';
 
-import { handlePush } from '@/features/notifications/background';
+import { answerFromNotification, handlePush, setTapHandler } from '@/features/notifications/background';
 import { notificationText, targetPath } from '@/features/notifications/display-text';
 import { parsePushData, shouldRing } from '@/features/notifications/push-data';
+import { ringRequestFor } from '@/features/notifications/ring-request';
 import { FirstStartSetup } from '@/features/notifications/first-start-setup';
 import { OpenRingingAlarm } from '@/features/notifications/open-ringing-alarm';
 import { StopRingingWhenAnswered } from '@/features/notifications/stop-ringing-when-answered';
 
 function openPath(path: unknown) {
-  if (typeof path === 'string' && path.length > 0) router.push(path as never);
+  // Singular: the same tap can be reported twice, and an alert already open must not open again.
+  if (typeof path === 'string' && path.length > 0) router.push(path as never, { dangerouslySingular: true });
 }
 
 /** Mount once when a member is logged in. Shows a banner for pushes received while the app is open. */
@@ -30,15 +32,20 @@ export function PushHandling() {
       if (!push) return;
       if (shouldRing(push)) {
         await handlePush(message.data);
+        router.navigate({ pathname: '/ring/[id]', params: { id: ringRequestFor(push).alertId } });
         return;
       }
       setBanner({ ...notificationText(push), path: targetPath(push) });
     });
 
-    // Tap on a notification while the app is open or in the background.
-    const unsubscribeEvents = notifee.onForegroundEvent(({ type, detail }) => {
-      if (type === EventType.PRESS) openPath(detail.notification?.data?.path);
+    // Tap on a notification, or on its answer button, while the app is open or in the background.
+    const unsubscribeEvents = notifee.onForegroundEvent(async (event) => {
+      if (event.type === EventType.PRESS) openPath(event.detail.notification?.data?.path);
+      // Answered: leave the alarm screen, which opened when the phone started to ring.
+      else if (await answerFromNotification(event)) router.dismissTo('/alerts');
     });
+
+    const removeTapHandler = setTapHandler(openPath);
 
     // Tap on a notification that started the app from closed.
     notifee.getInitialNotification().then((initial) => openPath(initial?.notification.data?.path));
@@ -46,6 +53,7 @@ export function PushHandling() {
     return () => {
       unsubscribe();
       unsubscribeEvents();
+      removeTapHandler();
     };
   }, []);
 
@@ -55,33 +63,26 @@ export function PushHandling() {
     return () => clearTimeout(t);
   }, [banner]);
 
-  if (!banner) {
-    return (
-      <>
-        <StopRingingWhenAnswered />
-        <OpenRingingAlarm />
-        <FirstStartSetup />
-      </>
-    );
-  }
   return (
     <>
       <StopRingingWhenAnswered />
       <OpenRingingAlarm />
       <FirstStartSetup />
-      <Pressable
-        accessibilityRole="alert"
-        style={styles.banner}
-        onPress={() => {
-          setBanner(null);
-          openPath(banner.path);
-        }}
-      >
-        <Text style={styles.title}>{banner.title}</Text>
-        <Text style={styles.body} numberOfLines={2}>
-          {banner.body}
-        </Text>
-      </Pressable>
+      {banner && (
+        <Pressable
+          accessibilityRole="alert"
+          style={styles.banner}
+          onPress={() => {
+            setBanner(null);
+            openPath(banner.path);
+          }}
+        >
+          <Text style={styles.title}>{banner.title}</Text>
+          <Text style={styles.body} numberOfLines={2}>
+            {banner.body}
+          </Text>
+        </Pressable>
+      )}
     </>
   );
 }

@@ -26,7 +26,8 @@ create temp table run1 as select * from public.claim_limit_reached();
 select tests.check(
   (select count(*) from run1) = 1
   and (select recipient_name from run1) = 'Silent'
-  and (select sender_token from run1) = 'sender-phone-0000000',
+  and (select sender_token from run1) = 'sender-phone-0000000'
+  and (select type = 'task' and urgency = 'urgent' and body = 'Go' from run1),
   'the sender''s phone is told about the recipient who never answered, by name');
 select tests.check((select count(*) from public.claim_limit_reached()) = 0,
   'the sender is told once per recipient, not every minute');

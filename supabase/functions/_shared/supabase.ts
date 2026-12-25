@@ -1,10 +1,16 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-/** Client with the service key: bypasses the access rules. Server use only. */
+/** The project's secret key. The older service_role key only where there is no secret key yet. */
+export function secretKey(): string | undefined {
+  return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
+
+/** Client with the secret key: bypasses the access rules. Server use only. */
 export function serviceClient(): SupabaseClient {
   return createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    secretKey()!,
     { auth: { persistSession: false } },
   );
 }
@@ -18,7 +24,8 @@ export async function callerId(req: Request): Promise<string | null> {
   return data.user.id;
 }
 
+/** Called with the secret key in the apikey header. */
 export function isServiceRole(req: Request): boolean {
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  return !!key && req.headers.get("Authorization") === `Bearer ${key}`;
+  const key = secretKey();
+  return !!key && req.headers.get("apikey") === key;
 }
