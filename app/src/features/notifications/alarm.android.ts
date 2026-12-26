@@ -101,6 +101,9 @@ export const alarm: Alarm = {
   async delivered(notificationId) {
     if (notificationId.startsWith(RING_PREFIX)) await native.startSound();
   },
+  async dismissed(notificationId) {
+    if (notificationId.startsWith(RING_PREFIX)) await alarm.stop(notificationId.slice(RING_PREFIX.length));
+  },
 };
 
 export type { Alarm, RingRequest } from '@/features/notifications/alarm-types';

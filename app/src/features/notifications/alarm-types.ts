@@ -27,6 +27,8 @@ export interface Alarm {
    * ringLater, this is the moment it starts, so the alarm sound starts here (T16).
    */
   delivered(notificationId: string): Promise<void>;
+  /** The user swiped a notification away (Android 14+ allows it, even for an alarm): stops its ringing. */
+  dismissed(notificationId: string): Promise<void>;
 }
 
 export const RING_PREFIX = 'ring-';

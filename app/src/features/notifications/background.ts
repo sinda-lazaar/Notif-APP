@@ -71,5 +71,6 @@ notifee.onBackgroundEvent(async (event) => {
   if (event.type === EventType.PRESS) onTap?.(event.detail.notification?.data?.path);
   // T16: an alarm made by ringLater is now shown: start its sound.
   if (event.type === EventType.DELIVERED) await alarm.delivered(event.detail.notification?.id ?? '');
+  if (event.type === EventType.DISMISSED) await alarm.dismissed(event.detail.notification?.id ?? '');
   await answerFromNotification(event);
 });
