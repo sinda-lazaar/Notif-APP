@@ -7,18 +7,12 @@ This folder holds the backend: database structure and Edge Functions.
 - The database structure lives in `migrations/`, one file per change.
 - Never edit the structure by hand in the Supabase dashboard. Every change is a migration file, reviewed in a pull request.
 - Access rules (row-level security) are part of the migrations. They need a second reviewer. See [../docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md).
-
-## Edge Functions
-
-- Edge Functions live in `functions/`.
-- Planned functions: send an alert, and send reminders.
-- A pg_cron job calls the reminders function every minute.
-- The functions call Firebase Cloud Messaging to push alerts to phones.
-- The Supabase service key and the FCM credentials are stored in Supabase secrets only. Never in this repository.
+- The tables and allowed values are described in [../docs/DATA_CONTRACT.md](../docs/DATA_CONTRACT.md).
+- Tests: `bash scripts/test-db.sh` from the repository root, with a local Postgres. It applies every migration, then runs `tests/db/`.
 
 ## Two projects
 
-We use two Supabase projects:
+The backend is planned for two Supabase projects, so tests never touch the members' data:
 
 | Project | Use |
 |---|---|
@@ -27,20 +21,19 @@ We use two Supabase projects:
 
 ## Free plan limits we must handle
 
-- The free plan pauses a project after one week of inactivity.
-  We need a keep-alive ping so the real-use project never pauses.
-- The free plan has no automatic backups.
-  We need a weekly export of the real-use database, stored in a shared safe place.
+- The free plan pauses a project after one week of inactivity: see [Keep-alive ping](#keep-alive-ping-t33).
+- The free plan has no automatic backups: see [Weekly database export](#weekly-database-export-t34).
 
-Both tasks must have a ticket and an owner.
+## Edge Functions
 
-## Functions
+They live in `functions/` and push alerts to phones through Firebase Cloud Messaging (FCM).
+The Supabase secret key and the FCM credentials are stored in Supabase secrets only. Never in this repository.
 
 | Function | Task | Called by |
 |---|---|---|
 | `test-push` | T14 | A team member with the secret key (curl, `apikey` header), to prove a push reaches a phone |
-| `send-alert` | T28 | The sender's app, right after inserting the alert. Creates the confirmation rows and pushes to every recipient token. |
-| `send-reminders` | T30, T31 | pg_cron every minute (T32), or a person with the secret key. Re-sends to recipients who have not answered, up to the alert's reminder limit. |
+| `send-alert` | T28 | The sender's app, right after the database function `create_alert` saved the alert and its recipients. Pushes to every recipient token. |
+| `send-reminders` | T30, T31 | pg_cron every minute (T32), or a person with the secret key. Re-sends to recipients who have not answered, up to the alert's reminder limit, then tells the sender who never answered. |
 
 The functions use the project's secret key (`SUPABASE_SECRET_KEYS`, set by Supabase), or the older service_role key where
 there is none.
@@ -56,7 +49,7 @@ supabase functions deploy send-alert --no-verify-jwt       # checks the user its
 supabase functions deploy send-reminders --no-verify-jwt   # its own token check (T32)
 ```
 
-Tests: `deno test --allow-env supabase/functions`
+Tests, from the repository root: `deno test --allow-env supabase/functions`
 
 ## Reminder job (T32)
 
@@ -78,6 +71,8 @@ select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
 | See if the job started (it says "succeeded" even when the function failed) | `select * from cron.job_run_details order by start_time desc limit 20;` |
 | Stop it | `select cron.unschedule('send-reminders');` |
 
+A second job, `cron-history-cleanup`, deletes the run history older than 7 days every night.
+
 ## Keep-alive ping (T33)
 
 The free plan pauses a project after one week without activity. The GitHub Actions workflow
@@ -93,9 +88,9 @@ The free plan pauses a project after one week without activity. The GitHub Actio
 
 The free plan has no automatic backups. Once a week, the person in charge exports the real-use database.
 
-**Person in charge:** Role B (tasnim). Backup person: TBD by the team.
+**Person in charge:** Role B (tasnim).
 
-**Where exports go:** the team's shared safe place (the same one as the signing key, T11). Never this repository.
+**Where exports go:** the team's shared safe place. Never this repository.
 The export script refuses to write inside the repository. No GitHub Actions job does it, because this repository is public.
 
 **Every week:**
@@ -122,7 +117,3 @@ The restore script restores only the **rows** of the `public` schema. Before it,
 
 Never restore the structure with `pg_restore --no-privileges --clean`: it drops the privileges, and then any member
 can make themselves responsible.
-
-| Date | Exported by | File | Restore tested? |
-|---|---|---|---|
-| | | | |

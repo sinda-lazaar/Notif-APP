@@ -38,11 +38,11 @@ Out of scope:
 | Layer | Tool | Purpose |
 |---|---|---|
 | App | React Native with Expo (development build, TypeScript, Expo Router) | The Android app members use |
-| Alarm | Small native Android module (Kotlin) or a maintained notification library | Ring a locked phone for urgent alerts. Decided by the week-1 spike. |
+| Alarm | Notifee (notification and full-screen alarm) with a small Kotlin module (alarm sound, lock screen) | Ring a locked phone for urgent alerts, also in mute mode. Tested so far on a Samsung S22 Ultra (Android 16). See [docs/ALARM_SPIKE.md](docs/ALARM_SPIKE.md). |
 | Backend | Supabase free plan (Postgres, Auth, Realtime, row-level security) | Data, login, live updates, access rules |
 | Reminders | pg_cron job calling a Supabase Edge Function every minute | Re-send unconfirmed alerts and tell the sender |
-| Push | Firebase Cloud Messaging (FCM), called from the Edge Function | Deliver alerts to phones |
-| Builds | Local Android builds; Expo cloud builds as a backup | Produce the app for test phones |
+| Push | Firebase Cloud Messaging (FCM), called from the Edge Functions | Deliver alerts to phones |
+| Builds | Local Android builds | Produce the app for test phones |
 | Tickets | ClickUp (ticket IDs: T1, T2, ...) | Plan and track work |
 
 ## Prerequisites
@@ -54,8 +54,8 @@ Out of scope:
 | React Native | 0.88.1 | Set by Expo SDK 58. Do not change it separately. |
 | React | 19.3.0 | Set by Expo SDK 58. |
 | TypeScript | 6.0 | Set by Expo SDK 58. |
-| **JDK** | **17** | The one bundled with Android Studio. |
-| **Android Studio** | TBD: exact release agreed at kick-off | Everyone installs the same release. |
+| **JDK** | **17** | [Temurin 17](https://adoptium.net). `java -version` must show 17. |
+| **Android Studio** | A recent version | Open it once so it installs the Android SDK. |
 | Git | Any recent version | Does not need to match exactly. |
 | A real Android phone with USB debugging turned on | See [docs/TEST_PHONES.md](docs/TEST_PHONES.md) | Needs Google Play services, so no recent Huawei phones. |
 
@@ -69,9 +69,11 @@ Always add packages with `npx expo install`, not `npm install`, so they match th
 2. Clone the repository:
 
    ```bash
-   git clone https://github.com/000H2G000/Team-Notification-App.git
-   cd Team-Notification-App
+   git clone https://github.com/sinda-lazaar/Notif-APP.git
+   cd Notif-APP
    ```
+
+   On Windows, clone into a short folder such as `C:\na`, or the Android build can fail. See [docs/TESTING.md](docs/TESTING.md).
 
 3. Copy the environment file and fill in the development values (ask the team):
 
@@ -81,15 +83,17 @@ Always add packages with `npx expo install`, not `npm install`, so they match th
 
    The `.env` file lives in `app/`, next to `package.json`. Expo reads it from there.
 
-4. Install dependencies:
+4. Put `google-services.json` in `app/` too (ask the team). The Android build fails without it.
+   See [app/README.md](app/README.md#firebase-file).
+5. Install dependencies:
 
    ```bash
    cd app
    npm install
    ```
 
-5. Connect your Android phone with USB debugging on.
-6. Build and run the development build on your phone (the first build takes several minutes):
+6. Connect your Android phone with USB debugging on.
+7. Build and run the development build on your phone (the first build takes several minutes):
 
    ```bash
    npx expo run:android --device
@@ -101,47 +105,62 @@ Always add packages with `npx expo install`, not `npm install`, so they match th
    npx expo start
    ```
 
-7. Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) before your first branch.
+8. Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) before your first branch.
+
+## Tests
+
+GitHub Actions runs all of these on every pull request (`.github/workflows/tests.yml`).
+
+| What | Command, from the repository root | Needs |
+|---|---|---|
+| App | `cd app && npm run typecheck && npm test && npx eslint app src` | Node.js 24 |
+| Edge Functions | `deno test --allow-env supabase/functions` | Deno 2 |
+| Database and access rules | `bash scripts/test-db.sh` | A local Postgres |
+
+The access rules also have a test with real accounts: [docs/ACCESS_RULES_TEST.md](docs/ACCESS_RULES_TEST.md).
 
 ## Folder map
 
 ```
-Team-Notification-App/
-├── README.md
-├── .gitignore
-├── .env.example
-├── .github/
-│   ├── pull_request_template.md
-│   └── ISSUE_TEMPLATE/
-│       └── bug_report.md
+Notif-APP/
+├── .env.example                # copy to app/.env
 ├── .nvmrc                      # Node.js version (24)
+├── .github/
+│   ├── workflows/              # tests on pull requests, keep-alive ping
+│   ├── ISSUE_TEMPLATE/
+│   └── pull_request_template.md
 ├── app/                        # Expo project (SDK 58), see app/README.md
-│   ├── README.md
 │   ├── app/                    # screens and navigation (Expo Router)
 │   ├── src/                    # shared code: components, features, lib, types
 │   ├── modules/alarm/          # native Android alarm module (Kotlin)
 │   └── assets/
-├── supabase/
-│   ├── README.md
+├── supabase/                   # backend, see supabase/README.md
 │   ├── migrations/             # database structure, one file per change
-│   └── functions/              # Edge Functions (send alert, reminders)
+│   └── functions/              # Edge Functions (send alert, reminders, test push)
+├── tests/
+│   ├── db/                     # database tests, run by scripts/test-db.sh
+│   └── access-rules/           # access rules test with real accounts
+├── scripts/                    # database tests, export, restore, test push
+│   └── windows/                # build and run the app on Windows
 └── docs/
-    ├── CONTRIBUTING.md
-    ├── AI_CODING_RULES.md
+    ├── TESTING.md              # install and try the app on a phone
+    ├── CONTRIBUTING.md         # team rules
+    ├── AI_CODING_RULES.md      # rules for coding with AI tools
     ├── PROMPTS.md
+    ├── DATA_CONTRACT.md        # tables, allowed values, access rules
+    ├── ACCESS_RULES_TEST.md
+    ├── ALARM_SPIKE.md          # how the alarm works, test results
     ├── TEST_PHONES.md
-    └── SETUP_CHECKLIST.md
+    ├── SETUP_CHECKLIST.md
+    └── PROGRESS.md             # ticket status on 2026-12-20
 ```
 
 The full structure inside `app/` is described in [app/README.md](app/README.md).
 
 ## Links
 
-- ClickUp space: `<ClickUp space link>`
 - Supabase project (development): https://supabase.com/dashboard/project/vcbbqyzltuprxjfmlqoj ("Notification Project", API URL https://vcbbqyzltuprxjfmlqoj.supabase.co)
-- Supabase project (real use): `<Supabase real-use project link>`
-- Firebase project: `<Firebase project link>`
-- Plan document: `<plan document link>`
+- Firebase project: https://console.firebase.google.com/project/notifcation-app-7632a
 
 ## How we work
 
