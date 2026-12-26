@@ -2,7 +2,7 @@ import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-route
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { type CSSAnimationProperties, useReducedMotion } from 'react-native-reanimated';
 
 import { Icon } from '@/components/icon';
 import { Notches } from '@/components/roll-call';
@@ -16,6 +16,22 @@ import type { Answer } from '@/types/contract';
 // Test alarms that are not real alerts: from Developer tools (T47) and from
 // the test-push function (T14). There is nothing to open for them.
 const TEST_ALERT_IDS = ['dev-test', 'test'];
+
+// The bell swings only while the phone really rings. Reanimated CSS animation:
+// kept out of StyleSheet.create, whose types do not know animationName.
+const swing: CSSAnimationProperties = {
+  animationName: {
+    '0%': { transform: [{ rotate: '0deg' }] },
+    '10%': { transform: [{ rotate: '14deg' }] },
+    '20%': { transform: [{ rotate: '-14deg' }] },
+    '30%': { transform: [{ rotate: '10deg' }] },
+    '40%': { transform: [{ rotate: '-6deg' }] },
+    '50%': { transform: [{ rotate: '0deg' }] },
+    '100%': { transform: [{ rotate: '0deg' }] },
+  },
+  animationDuration: 1400,
+  animationIterationCount: 'infinite',
+};
 
 // T49: full-screen alarm, shown over the lock screen while an urgent alert rings.
 export default function RingScreen() {
@@ -64,7 +80,7 @@ function Ring({ id }: { id: string }) {
       {focused && <StatusBar style="light" />}
       <View style={styles.head}>
         <Notches size={96} notch={(i) => (i % 5 === 4 ? null : '#fff')}>
-          <Animated.View style={ringing && !still ? styles.swing : null}>
+          <Animated.View style={ringing && !still ? swing : null}>
             <Icon name="alarm" size={44} color="#fff" />
           </Animated.View>
         </Notches>
@@ -106,20 +122,6 @@ function Ring({ id }: { id: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.alarm, padding: 24, paddingTop: 80, paddingBottom: 48 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  // The bell swings only while the phone really rings.
-  swing: {
-    animationName: {
-      '0%': { transform: [{ rotate: '0deg' }] },
-      '10%': { transform: [{ rotate: '14deg' }] },
-      '20%': { transform: [{ rotate: '-14deg' }] },
-      '30%': { transform: [{ rotate: '10deg' }] },
-      '40%': { transform: [{ rotate: '-6deg' }] },
-      '50%': { transform: [{ rotate: '0deg' }] },
-      '100%': { transform: [{ rotate: '0deg' }] },
-    },
-    animationDuration: 1400,
-    animationIterationCount: 'infinite',
-  },
   urgent: { ...StyleSheet.flatten(text.display), color: '#fff', fontSize: 48, lineHeight: 56 },
   sender: { ...StyleSheet.flatten(text.body), color: '#f8d9d7' },
   message: { flex: 1, marginVertical: 32 },
