@@ -44,6 +44,7 @@ export function PushHandling() {
       if (event.type === EventType.PRESS) openPath(event.detail.notification?.data?.path);
       // T16: an alarm made by ringLater is now shown: start its sound.
       else if (event.type === EventType.DELIVERED) await alarm.delivered(event.detail.notification?.id ?? '');
+      else if (event.type === EventType.DISMISSED) await alarm.dismissed(event.detail.notification?.id ?? '');
       // Answered: leave the alarm screen, which opened when the phone started to ring.
       else if (await answerFromNotification(event)) router.dismissTo('/alerts');
     });
