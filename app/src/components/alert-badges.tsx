@@ -4,12 +4,12 @@ import {
   type AlertType,
   type ConfirmationStatus,
   STATUS_LABELS,
-  TYPE_LABELS,
   type Urgency,
   URGENCY_LABELS,
 } from '@/types/contract';
 
-import { colors } from '@/components/ui';
+import { Icon, type IconName } from '@/components/icon';
+import { colors, type } from '@/components/ui';
 
 export const urgencyColor: Record<Urgency, string> = {
   normal: colors.normal,
@@ -17,30 +17,53 @@ export const urgencyColor: Record<Urgency, string> = {
   urgent: colors.urgent,
 };
 
-export function UrgencyBadge({ urgency }: { urgency: Urgency }) {
+export const urgencyIcon: Record<Urgency, IconName> = {
+  normal: 'bell',
+  important: 'important',
+  urgent: 'alarm',
+};
+
+export const typeIcon: Record<AlertType, IconName> = {
+  meeting: 'meeting',
+  task: 'task',
+  message: 'message',
+};
+
+const urgencyFill: Record<Urgency, string> = {
+  normal: colors.soft,
+  important: colors.importantSoft,
+  urgent: colors.urgent,
+};
+
+/** Only "urgent" is a solid label, so it stands out in a list. */
+export function UrgencyBadge({ urgency, inverse }: { urgency: Urgency; inverse?: boolean }) {
+  const color = inverse || urgency !== 'urgent' ? urgencyColor[urgency] : '#fff';
   return (
-    <View style={[styles.badge, { backgroundColor: urgencyColor[urgency] }]}>
-      <Text style={styles.badgeText}>{URGENCY_LABELS[urgency]}</Text>
+    <View style={[styles.badge, { backgroundColor: inverse ? '#fff' : urgencyFill[urgency] }]}>
+      <Icon name={urgencyIcon[urgency]} size={16} color={color} />
+      <Text style={[type.label, { color }]}>{URGENCY_LABELS[urgency]}</Text>
     </View>
   );
 }
 
-export function TypeBadge({ type }: { type: AlertType }) {
-  return (
-    <View style={[styles.badge, styles.typeBadge]}>
-      <Text style={[styles.badgeText, { color: colors.text }]}>{TYPE_LABELS[type]}</Text>
-    </View>
-  );
+export function statusLook(status: ConfirmationStatus): { color: string; icon: IconName } {
+  if (status === 'not_confirmed') return { color: colors.muted, icon: 'waiting' };
+  if (status === 'refused') return { color: colors.danger, icon: 'close' };
+  if (status === 'no') return { color: colors.secondary, icon: 'minus' };
+  return { color: colors.ok, icon: 'check' };
 }
 
-export function StatusText({ status }: { status: ConfirmationStatus }) {
-  const color = status === 'not_confirmed' ? colors.urgent : status === 'refused' ? colors.danger : colors.ok;
-  return <Text style={[styles.status, { color }]}>{STATUS_LABELS[status]}</Text>;
+export function StatusText({ status, color }: { status: ConfirmationStatus; color?: string }) {
+  const look = statusLook(status);
+  return (
+    <View style={styles.status}>
+      <Icon name={look.icon} size={16} color={color ?? look.color} />
+      <Text style={[type.label, { color: color ?? look.color }]}>{STATUS_LABELS[status]}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  badge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
-  typeBadge: { backgroundColor: colors.soft },
-  badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  status: { fontSize: 14, fontWeight: '700' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 14, paddingLeft: 8, paddingRight: 12, minHeight: 28 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

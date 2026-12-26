@@ -1,4 +1,4 @@
-import { router, usePathname } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
@@ -6,6 +6,7 @@ import { alarm } from '@/features/notifications/alarm';
 
 /** T49: whenever the app comes to the front while an alert rings, show the alarm screen. */
 export function OpenRingingAlarm() {
+  const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
     async function check() {
@@ -17,6 +18,6 @@ export function OpenRingingAlarm() {
     check();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
     return () => sub.remove();
-  }, [pathname]);
+  }, [pathname, router]);
   return null;
 }

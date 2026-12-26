@@ -1,7 +1,8 @@
-import { Stack, router } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, colors } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { Button, Card, colors, type } from '@/components/ui';
 import {
   askNotifications,
   markPhoneSetupDone,
@@ -15,12 +16,13 @@ import { usePhoneSetupStatus } from '@/features/notifications/use-phone-setup-st
 // T50: set up the phone so alerts are not blocked. Shown once at first start,
 // and can be reopened from Settings.
 export default function PhoneSetup() {
+  const router = useRouter();
   const [status, refresh] = usePhoneSetupStatus();
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Set up this phone' }} />
-      <Text style={styles.intro}>
+      <Text style={[type.body, styles.aside]}>
         Urgent alerts ring like an alarm, even when the phone is locked. For that, the app needs these
         settings.
       </Text>
@@ -82,7 +84,7 @@ export default function PhoneSetup() {
         }}
       />
       {status && !status.notificationsAllowed && (
-        <Text style={styles.warn}>
+        <Text style={[type.label, styles.aside, { color: colors.danger }]}>
           Notifications are off: you will not receive alerts. You can fix it later in Settings, “Set up this
           phone”.
         </Text>
@@ -98,29 +100,27 @@ function Step(props: {
   actions: { title: string; run: () => Promise<unknown> | void }[];
 }) {
   return (
-    <View style={styles.step}>
+    <Card>
       <View style={styles.stepHead}>
-        <Text style={styles.stepTitle}>{props.title}</Text>
+        <Text style={[type.heading, { flex: 1 }]}>{props.title}</Text>
         {props.ok !== undefined && (
-          <Text style={{ color: props.ok ? colors.ok : colors.danger, fontWeight: '700' }}>
-            {props.ok ? 'OK' : 'Needs action'}
-          </Text>
+          <View style={[styles.state, { backgroundColor: props.ok ? colors.okSoft : colors.dangerSoft }]}>
+            <Icon name={props.ok ? 'check' : 'important'} size={16} color={props.ok ? colors.ok : colors.danger} />
+            <Text style={[type.label, { color: props.ok ? colors.ok : colors.danger }]}>{props.ok ? 'OK' : 'Needs action'}</Text>
+          </View>
         )}
       </View>
-      <Text style={styles.why}>{props.why}</Text>
+      <Text style={type.body}>{props.why}</Text>
       {props.actions.map((a) => (
         <Button key={a.title} title={a.title} kind="secondary" onPress={() => void a.run()} />
       ))}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 14, backgroundColor: colors.bg },
-  intro: { fontSize: 16, color: colors.text },
-  step: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, gap: 8 },
-  stepHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  stepTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  why: { color: colors.muted, fontSize: 14 },
-  warn: { color: colors.danger, fontSize: 15 },
+  content: { padding: 16, paddingBottom: 48, gap: 16 },
+  aside: { paddingHorizontal: 4 },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 14, paddingLeft: 8, paddingRight: 12, minHeight: 28 },
 });

@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, ErrorText, colors } from '@/components/ui';
+import { Button, ErrorText, colors, type } from '@/components/ui';
 import { getFcmToken } from '@/features/notifications/fcm';
 import { alarm } from '@/features/notifications/alarm';
 
@@ -29,12 +29,12 @@ export default function DevTools() {
       .catch((e: Error) => setError(`No FCM token: ${e.message}`));
   }, []);
 
-  if (!__DEV__) return <Text style={[styles.text, { padding: 20 }]}>Not available in this build.</Text>;
+  if (!__DEV__) return <Text style={[type.body, { padding: 20 }]}>Not available in this build.</Text>;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Developer tools' }} />
-      <Text style={styles.heading}>FCM token of this phone (T13)</Text>
+      <Text style={[type.heading, styles.heading]}>FCM token of this phone (T13)</Text>
       <ErrorText>{error}</ErrorText>
       <Text style={styles.token} selectable>
         {token ?? (error ? '' : 'Loading…')}
@@ -49,8 +49,8 @@ export default function DevTools() {
         }}
       />
 
-      <Text style={styles.heading}>Test the alarm without a push (T47)</Text>
-      <Text style={styles.text}>
+      <Text style={[type.heading, styles.heading]}>Test the alarm without a push (T47)</Text>
+      <Text style={type.body}>
         Starts the alarm with a fake urgent alert. Pick a delay, press the button, then lock the phone.
       </Text>
       <View style={styles.row}>
@@ -88,21 +88,22 @@ export default function DevTools() {
           setRingInfo(null);
         }}
       />
-      {ringInfo && <Text style={styles.text}>{ringInfo}</Text>}
+      {ringInfo && <Text style={type.body}>{ringInfo}</Text>}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 12, backgroundColor: colors.bg },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
+  content: { padding: 16, paddingBottom: 48, gap: 12 },
+  heading: { marginTop: 12 },
   token: {
     fontFamily: 'monospace',
     fontSize: 12,
+    lineHeight: 18,
     color: colors.text,
-    backgroundColor: colors.soft,
-    padding: 10,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 16,
   },
-  text: { fontSize: 15, color: '#333' },
   row: { flexDirection: 'row', gap: 8 },
 });

@@ -1,11 +1,11 @@
-import { Stack, router } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { urgencyColor } from '@/components/alert-badges';
+import { typeIcon, urgencyColor, urgencyIcon } from '@/components/alert-badges';
 import { Choice } from '@/components/choice';
 import { RecipientPicker } from '@/components/recipient-picker';
-import { Button, ErrorText, Field, colors } from '@/components/ui';
+import { Button, ErrorText, Field, colors, type as text } from '@/components/ui';
 import { data } from '@/features/alerts/data';
 import { retryUntilDone } from '@/lib/retry';
 import { senderData } from '@/features/alerts/data/sender';
@@ -24,6 +24,7 @@ import {
 
 // T42: a responsible sends an alert.
 export default function SendAlert() {
+  const router = useRouter();
   const { member } = useSession();
   const [members, setMembers] = useState<Member[]>([]);
   const [type, setType] = useState<AlertType | null>(null);
@@ -116,7 +117,7 @@ export default function SendAlert() {
         <Stack.Screen options={{ title: 'Send an alert' }} />
         <Choice
           label="Type"
-          options={ALERT_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))}
+          options={ALERT_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t], icon: typeIcon[t] }))}
           value={type}
           onChange={setType}
         />
@@ -127,15 +128,15 @@ export default function SendAlert() {
         <ErrorText>{membersError ?? problems.recipientIds}</ErrorText>
         <Choice
           label="Urgency"
-          options={urgencies.map((u) => ({ value: u, label: URGENCY_LABELS[u], color: urgencyColor[u] }))}
+          options={urgencies.map((u) => ({ value: u, label: URGENCY_LABELS[u], color: urgencyColor[u], icon: urgencyIcon[u] }))}
           value={urgency}
           onChange={setUrgency}
         />
         <ErrorText>{problems.urgency}</ErrorText>
-        <Button title="Send" onPress={send} busy={busy} />
+        <Button title="Send" icon="send" onPress={send} busy={busy} />
         {result && (
           <Text
-            style={[styles.result, { color: result.ok ? colors.ok : colors.danger }]}
+            style={[text.strong, { color: result.ok ? colors.ok : colors.danger }]}
             accessibilityRole="alert"
           >
             {result.text}
@@ -151,13 +152,12 @@ export default function SendAlert() {
             onPress={() => router.push({ pathname: '/tracking/[id]', params: { id: result.follow! } })}
           />
         )}
-        <Button title="Sent alerts" kind="secondary" onPress={() => router.push('/tracking')} />
+        <Button title="Sent alerts" icon="sent" kind="secondary" onPress={() => router.push('/tracking')} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 10, backgroundColor: colors.bg },
-  result: { fontSize: 16, fontWeight: '600' },
+  content: { padding: 16, paddingBottom: 48, gap: 20 },
 });
