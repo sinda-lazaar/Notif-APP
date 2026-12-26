@@ -1,8 +1,9 @@
 import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { Button, ErrorText, Field, Screen, Title, colors } from '@/components/ui';
+import { AuthScreen } from '@/components/auth-screen';
+import { Button, ErrorText, Field, colors, type } from '@/components/ui';
 import { isValidEmail, loginErrorMessage } from '@/features/auth/auth-errors';
 import { useSession } from '@/features/auth/session';
 
@@ -29,33 +30,30 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <Title>Alert App</Title>
-        <Field
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          textContentType="emailAddress"
-        />
-        <Field
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-          onSubmitEditing={submit}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button title="Log in" onPress={submit} busy={busy} />
-        <Link href="/join" style={{ color: colors.primary, fontSize: 16, textAlign: 'center' }}>
-          <Text>I have an invitation code</Text>
-        </Link>
-      </Screen>
-    </KeyboardAvoidingView>
+    <AuthScreen title="Alert App">
+      <Field
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+      />
+      <Field
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+        onSubmitEditing={submit}
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button title="Log in" onPress={submit} busy={busy} />
+      <Link href="/join" style={[type.strong, { color: colors.primary, textAlign: 'center', paddingVertical: 12 }]}>
+        <Text>I have an invitation code</Text>
+      </Link>
+    </AuthScreen>
   );
 }

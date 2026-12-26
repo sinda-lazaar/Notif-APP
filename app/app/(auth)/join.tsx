@@ -1,8 +1,9 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { Button, ErrorText, Field, Screen, Title, colors } from '@/components/ui';
+import { AuthScreen } from '@/components/auth-screen';
+import { Button, ErrorText, Field, colors, type } from '@/components/ui';
 import { isValidEmail } from '@/features/auth/auth-errors';
 import { useSession } from '@/features/auth/session';
 
@@ -32,48 +33,43 @@ export default function JoinScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <Screen>
-          <Title>Join Alert App</Title>
+    <AuthScreen title="Join Alert App">
+      <Field
+        label="Invitation code"
+        value={code}
+        onChangeText={(t) => setCode(t.toUpperCase())}
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
+      {!signedIn && (
+        <>
           <Field
-            label="Invitation code"
-            value={code}
-            onChangeText={(t) => setCode(t.toUpperCase())}
-            autoCapitalize="characters"
-            autoCorrect={false}
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
           />
-          <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
-          {!signedIn && (
-            <>
-              <Field
-                label="Email"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-              />
-              <Field
-                label="Password (8 characters or more)"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoComplete="new-password"
-              />
-            </>
-          )}
-          <ErrorText>{error}</ErrorText>
-          <Button title="Join" onPress={submit} busy={busy} />
-          {signedIn ? (
-            <Button title="Use another account" kind="secondary" onPress={signOut} />
-          ) : (
-            <Link href="/login" style={{ color: colors.primary, fontSize: 16, textAlign: 'center' }}>
-              <Text>I already have an account</Text>
-            </Link>
-          )}
-        </Screen>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <Field
+            label="Password (8 characters or more)"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="new-password"
+          />
+        </>
+      )}
+      <ErrorText>{error}</ErrorText>
+      <Button title="Join" onPress={submit} busy={busy} />
+      {signedIn ? (
+        <Button title="Use another account" kind="secondary" onPress={signOut} />
+      ) : (
+        <Link href="/login" style={[type.strong, { color: colors.primary, textAlign: 'center', paddingVertical: 12 }]}>
+          <Text>I already have an account</Text>
+        </Link>
+      )}
+    </AuthScreen>
   );
 }

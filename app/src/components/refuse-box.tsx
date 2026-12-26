@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { REFUSAL_MAX, refusalProblem } from '@/features/alerts/refusal';
 
-import { Button, ErrorText, Field, colors } from '@/components/ui';
+import { Button, Card, ErrorText, Field } from '@/components/ui';
 
 // T41: "Refuse" opens a field for the reason. Empty reasons cannot be sent.
 export function RefuseBox(props: { onRefuse: (reason: string) => Promise<boolean>; disabled?: boolean }) {
@@ -30,7 +29,7 @@ export function RefuseBox(props: { onRefuse: (reason: string) => Promise<boolean
   }
 
   return (
-    <View style={styles.box}>
+    <Card>
       <Field
         label="Why do you refuse?"
         value={reason}
@@ -51,10 +50,6 @@ export function RefuseBox(props: { onRefuse: (reason: string) => Promise<boolean
         disabled={reason.trim().length === 0}
       />
       <Button title="Cancel" kind="secondary" onPress={() => setOpen(false)} disabled={busy} />
-    </View>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  box: { gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.danger },
-});

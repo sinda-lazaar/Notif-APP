@@ -1,3 +1,8 @@
+import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular';
+import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium';
+import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold';
+import { MaterialSymbols_500Medium } from '@expo-google-fonts/material-symbols/500Medium';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
@@ -39,6 +44,14 @@ function Routes() {
 }
 
 export default function RootLayout() {
+  // Bundled files, no network. If they cannot be read, the app opens with the phone's own font.
+  const [fontsLoaded, fontsError] = useFonts({
+    InstrumentSans_400Regular,
+    InstrumentSans_500Medium,
+    InstrumentSans_600SemiBold,
+    MaterialSymbols_500Medium,
+  });
+  if (!fontsLoaded && !fontsError) return null;
   if (!configResult.ok) return <ConfigErrorScreen missing={configResult.missing} />;
   return (
     <SessionProvider>

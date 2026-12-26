@@ -61,7 +61,8 @@ let onTap: ((path: unknown) => void) | null = null;
 export function setTapHandler(handler: (path: unknown) => void): () => void {
   onTap = handler;
   return () => {
-    onTap = null;
+    // A restarted screen sets its handler before the old screen removes its own.
+    if (onTap === handler) onTap = null;
   };
 }
 

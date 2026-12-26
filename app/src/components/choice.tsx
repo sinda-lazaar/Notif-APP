@@ -1,31 +1,33 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/components/ui';
+import { Icon, type IconName } from '@/components/icon';
+import { Tap, colors, type } from '@/components/ui';
 
 /** A row of options, one of which can be chosen. */
 export function Choice<T extends string>(props: {
   label: string;
-  options: { value: T; label: string; color?: string }[];
+  options: { value: T; label: string; icon: IconName; color?: string }[];
   value: T | null;
   onChange: (v: T) => void;
 }) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{props.label}</Text>
+      <Text style={type.heading}>{props.label}</Text>
       <View style={styles.row} accessibilityRole="radiogroup">
         {props.options.map((o) => {
           const on = o.value === props.value;
           const c = o.color ?? colors.primary;
           return (
-            <Pressable
+            <Tap
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               onPress={() => props.onChange(o.value)}
-              style={[styles.option, { borderColor: c }, on && { backgroundColor: c }]}
+              style={[styles.option, on && { backgroundColor: c, borderColor: c }]}
             >
-              <Text style={[styles.optionText, { color: on ? '#fff' : c }]}>{o.label}</Text>
-            </Pressable>
+              <Icon name={o.icon} color={on ? '#fff' : c} />
+              <Text style={[type.label, { color: on ? '#fff' : colors.text }]}>{o.label}</Text>
+            </Tap>
           );
         })}
       </View>
@@ -34,9 +36,19 @@ export function Choice<T extends string>(props: {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  wrap: { gap: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  option: { borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
-  optionText: { fontWeight: '600', fontSize: 15 },
+  option: {
+    flexGrow: 1,
+    flexBasis: 88,
+    minHeight: 80,
+    gap: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 20,
+    padding: 8,
+    backgroundColor: colors.card,
+  },
 });

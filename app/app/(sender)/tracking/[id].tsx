@@ -1,11 +1,14 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { StatusText, TypeBadge, UrgencyBadge } from '@/components/alert-badges';
-import { ErrorText, Loading, colors } from '@/components/ui';
+import { StatusText, UrgencyBadge } from '@/components/alert-badges';
+import { Avatar } from '@/components/avatar';
+import { RollLegend, RollRing } from '@/components/roll-call';
+import { Card, ErrorText, Loading, colors, type } from '@/components/ui';
 import { summary } from '@/features/alerts/data/map-sent';
 import { useSentAlert } from '@/features/alerts/data/sender-hooks';
 import { formatWhen } from '@/lib/format';
+import { TYPE_LABELS } from '@/types/contract';
 
 // T44: who confirmed and who did not, updated live.
 export default function Tracking() {
@@ -14,7 +17,7 @@ export default function Tracking() {
   if (loading) return <Loading />;
   if (!alert) {
     return (
-      <View style={{ padding: 20 }}>
+      <View style={styles.list}>
         <Stack.Screen options={{ title: 'Tracking' }} />
         <ErrorText>{error ?? 'This alert does not exist or was not sent by you.'}</ErrorText>
       </View>
@@ -27,41 +30,54 @@ export default function Tracking() {
       <FlatList
         data={alert.recipients}
         keyExtractor={(r) => r.member_id}
-        contentContainerStyle={{ padding: 16, gap: 8 }}
+        contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.head}>
-            <View style={styles.badges}>
-              <UrgencyBadge urgency={alert.urgency} />
-              <TypeBadge type={alert.type} />
-              <Text style={styles.muted}>{formatWhen(alert.created_at)}</Text>
+            <Card>
+              <View style={styles.badges}>
+                <Text style={[type.meta, { flex: 1 }]}>
+                  {TYPE_LABELS[alert.type]}, {formatWhen(alert.created_at)}
+                </Text>
+                <UrgencyBadge urgency={alert.urgency} />
+              </View>
+              <Text style={type.heading}>{alert.body}</Text>
+            </Card>
+            <View style={styles.hero}>
+              <RollRing recipients={alert.recipients} size={232}>
+                <View accessible accessibilityLabel={`${s.answered} of ${s.total} answered`} style={{ alignItems: 'center' }}>
+                  <Text style={styles.figure} allowFontScaling={false}>
+                    {s.answered}
+                  </Text>
+                  <Text style={type.body}>of {s.total} answered</Text>
+                </View>
+              </RollRing>
+              <RollLegend recipients={alert.recipients} />
             </View>
-            <Text style={styles.body}>{alert.body}</Text>
-            <Text style={styles.count}>
-              {s.answered} of {s.total} answered
-            </Text>
             {error ? <ErrorText>{error}</ErrorText> : null}
           </View>
         }
+        ItemSeparatorComponent={Divider}
         renderItem={({ item }) => (
-          <View
-            style={[styles.row, item.limit_reached_at && item.status === 'not_confirmed' && styles.limit]}
-          >
-            <View style={styles.rowTop}>
-              <Text style={styles.name}>{item.member_name}</Text>
-              <StatusText status={item.status} />
+          <View style={styles.row}>
+            <Avatar name={item.member_name} status={item.status === 'not_confirmed' ? undefined : item.status} />
+            <View style={styles.words}>
+              <View style={styles.rowTop}>
+                <Text style={[type.strong, { flex: 1 }]}>{item.member_name}</Text>
+                <StatusText status={item.status} />
+              </View>
+              {item.confirmed_at && <Text style={type.meta}>Answered {formatWhen(item.confirmed_at)}</Text>}
+              {item.status === 'refused' && item.refusal_reason && (
+                <Text style={[type.meta, { color: colors.text }]}>Reason: {item.refusal_reason}</Text>
+              )}
+              {item.status === 'not_confirmed' && (
+                <Text style={type.meta}>
+                  Reminders sent: {item.reminders_sent} of {alert.reminder_limit}
+                </Text>
+              )}
+              {item.limit_reached_at && item.status === 'not_confirmed' && (
+                <Text style={[type.label, { color: colors.important }]}>Reminder limit reached: never answered</Text>
+              )}
             </View>
-            {item.confirmed_at && <Text style={styles.muted}>Answered {formatWhen(item.confirmed_at)}</Text>}
-            {item.status === 'refused' && item.refusal_reason && (
-              <Text style={styles.reason}>Reason: {item.refusal_reason}</Text>
-            )}
-            {item.status === 'not_confirmed' && (
-              <Text style={styles.muted}>
-                Reminders sent: {item.reminders_sent} of {alert.reminder_limit}
-              </Text>
-            )}
-            {item.limit_reached_at && item.status === 'not_confirmed' && (
-              <Text style={styles.limitText}>Reminder limit reached: never answered</Text>
-            )}
           </View>
         )}
       />
@@ -69,16 +85,18 @@ export default function Tracking() {
   );
 }
 
+function Divider() {
+  return <View style={styles.divider} />;
+}
+
 const styles = StyleSheet.create({
-  head: { gap: 8, marginBottom: 8 },
-  badges: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  body: { fontSize: 18, color: colors.text },
-  count: { fontSize: 16, fontWeight: '700', color: colors.text },
-  row: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, gap: 4 },
-  limit: { borderColor: colors.urgent, borderWidth: 2, backgroundColor: '#fff7f7' },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  name: { fontSize: 16, fontWeight: '600', color: colors.text },
-  muted: { color: colors.muted, fontSize: 13 },
-  reason: { fontSize: 14, color: colors.text },
-  limitText: { color: colors.urgent, fontWeight: '700' },
+  list: { padding: 16, paddingTop: 8, paddingBottom: 48 },
+  head: { gap: 24, marginBottom: 16 },
+  badges: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  hero: { alignItems: 'center', gap: 24, paddingVertical: 8 },
+  figure: { ...StyleSheet.flatten(type.display), fontSize: 80, lineHeight: 88, letterSpacing: -2, fontVariant: ['tabular-nums'] },
+  row: { flexDirection: 'row', gap: 16, paddingVertical: 12, paddingHorizontal: 4 },
+  words: { flex: 1 },
+  rowTop: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  divider: { height: 1, backgroundColor: colors.border, marginLeft: 68 },
 });
