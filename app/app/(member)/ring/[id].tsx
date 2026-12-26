@@ -9,6 +9,10 @@ import { alarm, type RingRequest } from '@/features/notifications/alarm';
 import { answerButtons } from '@/features/alerts/answers';
 import type { Answer } from '@/types/contract';
 
+// Test alarms that are not real alerts: from Developer tools (T47) and from
+// the test-push function (T14). There is nothing to open for them.
+const TEST_ALERT_IDS = ['dev-test', 'test'];
+
 // T49: full-screen alarm, shown over the lock screen while an urgent alert rings.
 export default function RingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,6 +21,7 @@ export default function RingScreen() {
 }
 
 function Ring({ id }: { id: string }) {
+  const isTest = TEST_ALERT_IDS.includes(id);
   const { value: alert } = useMyAlert(id);
   const [ringing, setRinging] = useState<RingRequest | null>(null);
   const [saving, setSaving] = useState<Answer | null>(null);
@@ -65,11 +70,12 @@ function Ring({ id }: { id: string }) {
           ))}
         <ErrorText>{error}</ErrorText>
         <Button
-          title="Stop ringing and open"
+          title={isTest ? 'Stop ringing' : 'Stop ringing and open'}
           kind="secondary"
           onPress={async () => {
             await alarm.stop(id);
-            router.replace({ pathname: '/confirm', params: { id } });
+            if (isTest) router.dismissTo('/alerts');
+            else router.replace({ pathname: '/confirm', params: { id } });
           }}
         />
       </View>

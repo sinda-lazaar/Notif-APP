@@ -6,10 +6,13 @@ import type { Urgency } from '@/types/contract';
 export const CHANNEL_IDS: Record<Urgency, string> = {
   normal: 'alerts-normal',
   important: 'alerts-important',
-  // Not 'alerts-urgent': that one had notification sound, and Android never
-  // changes the sound of an existing channel.
-  urgent: 'alerts-urgent-alarm',
+  // Only vibrates: the alarm sound comes from the Kotlin module (T16). A new id
+  // because Android never changes the sound of an existing channel.
+  urgent: 'alerts-urgent-ring',
 };
+
+/** Urgent channels of earlier versions, with their own sound. Deleted from the phone (alarm.android.ts). */
+export const OLD_URGENT_CHANNEL_IDS = ['alerts-urgent', 'alerts-urgent-alarm'];
 
 let created = false;
 

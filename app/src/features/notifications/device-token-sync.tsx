@@ -6,15 +6,22 @@ import { useSession } from '@/features/auth/session';
 import { startDeviceTokenSync } from '@/features/notifications/device-token';
 import { PushHandling } from '@/features/notifications/push-handling';
 
-/** Mount once inside SessionProvider: keeps this phone registered (T45) and handles pushes (T46) while a member is logged in. */
+/**
+ * Mount once inside SessionProvider.
+ * - Push handling, the alarm screen and the first-start setup (T46, T49, T50) run
+ *   whenever a member is logged in, in fake-data mode too, so the alarm can be
+ *   tested from Developer tools without a backend.
+ * - The phone's token is saved to Supabase (T45) only with the real backend.
+ */
 export function DeviceTokenSync() {
   const { signedIn, member } = useSession();
-  const active = signedIn && !!member && data.kind === 'supabase';
+  const loggedIn = signedIn && !!member;
+  const syncToken = loggedIn && data.kind === 'supabase';
 
   useEffect(() => {
-    if (!active) return;
+    if (!syncToken) return;
     return startDeviceTokenSync((message) => console.warn(message));
-  }, [active, member?.id]);
+  }, [syncToken, member?.id]);
 
-  return active ? <PushHandling /> : null;
+  return loggedIn ? <PushHandling /> : null;
 }

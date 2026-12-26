@@ -1,6 +1,7 @@
 // T48: the one small interface the app uses to ring. Screens and push
 // handling never call Notifee or native alarm code directly, so an iOS
-// version (or the Kotlin module, if T18 chooses it) can be added here only.
+// version can be added here only. On Android, alarm.android.ts uses Notifee
+// for the screen and the Kotlin module (T16, modules/alarm) for the sound.
 
 import type { AlertType } from '@/types/contract';
 
@@ -21,6 +22,11 @@ export interface Alarm {
   stop(alertId: string): Promise<void>;
   /** The alerts that are ringing now. */
   ringing(): Promise<RingRequest[]>;
+  /**
+   * A notification was shown (Notifee "delivered" event). For an alarm made by
+   * ringLater, this is the moment it starts, so the alarm sound starts here (T16).
+   */
+  delivered(notificationId: string): Promise<void>;
 }
 
 export const RING_PREFIX = 'ring-';
