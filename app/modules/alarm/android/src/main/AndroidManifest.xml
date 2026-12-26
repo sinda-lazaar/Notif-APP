@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- T16: keeps the CPU awake while the alarm sound plays with the screen off. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+</manifest>

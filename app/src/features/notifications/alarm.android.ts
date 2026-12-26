@@ -1,7 +1,9 @@
 // Android implementation of the "ring this alert" interface (T48).
-// Approach from the T15 spike: Notifee insistent notification, category
-// ALARM, full screen over the lock screen. If T18 chooses the Kotlin module
-// (T16) instead, only this file changes.
+// T15: Notifee insistent notification, category ALARM, full screen over the
+// lock screen, quick answer button.
+// T16 (modules/alarm, Kotlin): the alarm sound on the alarm stream, so the
+// phone also rings in mute mode; the urgent channel itself only vibrates;
+// the app shows over the lock screen only while an alert rings.
 
 import notifee, {
   AndroidCategory,
@@ -15,7 +17,7 @@ import { requireNativeModule } from 'expo';
 import { type Alarm, RING_PREFIX, type RingRequest } from '@/features/notifications/alarm-types';
 import { ANSWERS_BY_TYPE, type AlertType, STATUS_LABELS } from '@/types/contract';
 
-import { CHANNEL_IDS } from '@/features/notifications/channels';
+import { CHANNEL_IDS, OLD_URGENT_CHANNEL_IDS } from '@/features/notifications/channels';
 
 import { CONFIRM_ACTION } from '@/features/notifications/alarm-actions';
 
@@ -23,6 +25,8 @@ import { CONFIRM_ACTION } from '@/features/notifications/alarm-actions';
 const native = requireNativeModule<{
   createAlarmChannel(id: string, name: string, description: string): Promise<void>;
   setShowOverLockScreen(show: boolean): Promise<void>;
+  startSound(): Promise<boolean>;
+  stopSound(): Promise<void>;
 }>('AlertAlarm');
 
 async function prepare(): Promise<void> {
@@ -31,7 +35,7 @@ async function prepare(): Promise<void> {
     'Urgent alerts (alarm)',
     'Rings like an alarm until you answer, also on a silent phone.',
   );
-  await notifee.deleteChannel('alerts-urgent');
+  for (const old of OLD_URGENT_CHANNEL_IDS) await notifee.deleteChannel(old);
   // Before the notification: an app that is already running opens right after it.
   await native.setShowOverLockScreen(true);
 }
@@ -64,6 +68,7 @@ export const alarm: Alarm = {
   async ring(r) {
     await prepare();
     await notifee.displayNotification(ringNotification(r));
+    await native.startSound();
   },
   async ringLater(r, seconds) {
     if (seconds <= 0) return alarm.ring(r);
@@ -77,7 +82,10 @@ export const alarm: Alarm = {
     await notifee.cancelNotification(RING_PREFIX + alertId);
     // Android can still list the one just cancelled.
     const others = (await alarm.ringing()).filter((r) => r.alertId !== alertId);
-    if (others.length === 0) await native.setShowOverLockScreen(false);
+    if (others.length === 0) {
+      await native.stopSound();
+      await native.setShowOverLockScreen(false);
+    }
   },
   async ringing() {
     const shown = await notifee.getDisplayedNotifications();
@@ -89,6 +97,9 @@ export const alarm: Alarm = {
         title: n.notification.title ?? 'Urgent alert',
         body: n.notification.body ?? '',
       }));
+  },
+  async delivered(notificationId) {
+    if (notificationId.startsWith(RING_PREFIX)) await native.startSound();
   },
 };
 

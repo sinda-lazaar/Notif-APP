@@ -7,6 +7,7 @@ export const alarm: Alarm = {
   ringLater: async () => {},
   stop: async () => {},
   ringing: async () => [],
+  delivered: async () => {},
 };
 
 export type { Alarm, RingRequest } from '@/features/notifications/alarm-types';

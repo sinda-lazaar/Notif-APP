@@ -69,5 +69,7 @@ notifee.onBackgroundEvent(async (event) => {
   // App in the background: Notifee reports the tap only here. App closed: there is no
   // handler yet, PushHandling reads the tapped notification when it starts.
   if (event.type === EventType.PRESS) onTap?.(event.detail.notification?.data?.path);
+  // T16: an alarm made by ringLater is now shown: start its sound.
+  if (event.type === EventType.DELIVERED) await alarm.delivered(event.detail.notification?.id ?? '');
   await answerFromNotification(event);
 });

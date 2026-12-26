@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/components/ui';
 
+import { alarm } from '@/features/notifications/alarm';
 import { answerFromNotification, handlePush, setTapHandler } from '@/features/notifications/background';
 import { notificationText, targetPath } from '@/features/notifications/display-text';
 import { parsePushData, shouldRing } from '@/features/notifications/push-data';
@@ -41,6 +42,8 @@ export function PushHandling() {
     // Tap on a notification, or on its answer button, while the app is open or in the background.
     const unsubscribeEvents = notifee.onForegroundEvent(async (event) => {
       if (event.type === EventType.PRESS) openPath(event.detail.notification?.data?.path);
+      // T16: an alarm made by ringLater is now shown: start its sound.
+      else if (event.type === EventType.DELIVERED) await alarm.delivered(event.detail.notification?.id ?? '');
       // Answered: leave the alarm screen, which opened when the phone started to ring.
       else if (await answerFromNotification(event)) router.dismissTo('/alerts');
     });
