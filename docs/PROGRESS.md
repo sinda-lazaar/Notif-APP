@@ -1,7 +1,7 @@
 # Progress tracking
 
 ClickUp task → member → Git branch → implementation → tests → commit → status.
-Updated: 2026-12-20. ClickUp folder: Team-Notification-App.
+Updated: 2026-12-26. ClickUp folder: Team-Notification-App.
 Every commit message starts with the task number and ends with the ClickUp id, for example
 `T19: members table ... #869fq1tf3`. Find a task's commit with `git log --all --grep "^T19:"`.
 
@@ -30,7 +30,7 @@ kebab-case, single quotes.
 2. `sinda` up to T41, then `eya`, then the rest of `sinda` (T51) and of `adem` (T42–T44).
 
 In practice, with one pull request per branch: **sinda → eya → adem → tasnim**. Each later pull request then only shows that member's own commits.
-All four branches merged together were checked on 2026-12-20: no conflict, all tests pass.
+All four branches are merged into `main`.
 
 ## Automated tests
 
@@ -38,11 +38,12 @@ All four branches merged together were checked on 2026-12-20: no conflict, all t
 |---|---|---|
 | `./scripts/test-db.sh` | Local Postgres 16, Supabase roles and `auth.uid()` reproduced | 83 checks pass |
 | `deno test --allow-env supabase/functions` | Deno 2 | 11 pass, 3 functions type-check |
-| `cd app && npm run typecheck && npm test` | Node 22 (the team uses 24) | type-check clean, 40 pass |
+| `cd app && npm run typecheck && npm test` | Node 22 (the team uses 24) | type-check clean, 53 pass (2026-12-26) |
 | `npx expo export --platform android` | Metro | Android bundle builds |
 | `npx expo prebuild --platform android` | Scratch copy | Manifest has the notification, full-screen and lock-screen settings |
 
-Not tested yet: a Gradle build of the Android app (no Android SDK here), and anything that needs a Supabase project, Firebase or a real phone.
+GitHub Actions runs the first three on every pull request.
+The Android build, a real push and the alarm were tested on a Samsung S22 Ultra on 2026-12-26: see [ALARM_SPIKE.md](ALARM_SPIKE.md).
 
 ## Tasks
 
@@ -50,22 +51,22 @@ Not tested yet: a Gradle build of the Android app (no Android SDK here), and any
 |---|---|---|---|---|---|---|
 | T1 Protect main | 869fq1te0 | adem | – | – | Needs a person | The repo is under Sinda's account: only the owner can set the rule. Who does it is the lead's call. |
 | T2 Invite members | 869fq1te1 | adem | – | – | Needs a person | Accounts on GitHub, Supabase, Firebase, Expo, ClickUp |
-| T3 Tool versions | 869fq1te2 | adem + team | `main` | – | Mostly done in the team repository | README lists Node 24, Expo SDK 58, JDK 17. Android Studio release is still "TBD" |
-| T4 Supabase dev project | 869fq1te3 | adem | – | – | Needs a person | Create project, add link to README |
+| T3 Tool versions | 869fq1te2 | adem + team | `main` | – | Listed in the README | Agree on one Android Studio release |
+| T4 Supabase dev project | 869fq1te3 | adem | – | – | Done | – |
 | T5 Data contract | 869fq1te4 | team | `main` | – | Draft | 4 members agree; answer the 4 open questions in the document |
 | T6 Supabase real-use project | 869fq1te5 | adem | – | – | Needs a person |  |
-| T7 Firebase + FCM secret | 869fq1te6 | tasnim | – | – | Needs a person | `supabase secrets set FCM_SERVICE_ACCOUNT=...` |
-| T8 Expo project | 869fq1te7 | sinda | `main` | – | Done in the team repository (`app/`, Expo SDK 58) | Run on one real phone; close the ClickUp ticket |
+| T7 Firebase + FCM secret | 869fq1te6 | tasnim | – | – | Done | – |
+| T8 Expo project | 869fq1te7 | sinda | `main` | – | Done in the team repository (`app/`, Expo SDK 58) | Close the ClickUp ticket |
 | T9 Folders, client, .env | 869fq1te8 | sinda | `sinda` | 2 unit | Code done | Folders were already in the team repository |
 | T10 Dev build on each phone | 869fq1te9 | team | – | – | Needs a person | Each member |
 | T11 Signing key | 869fq1tea | eya | – | – | Needs a person | Create, back up, 2 people know where |
-| T12 TEST_PHONES.md | 869fq1teb | eya | – | – | Needs a person | Fill the table |
-| T13 FCM token on a phone | 869fq1tex | eya | `eya` | type-check | Code done | Real phone + `google-services.json` |
-| T14 Test push from Edge Function | 869fq1tey | tasnim | `tasnim` | 2 unit (JWT signing) | Code done | Needs T7, then a push to a real phone |
-| T15 Ring with a library | 869fq1tez | eya | `eya` | 4 unit | Code done | Real phone test, results in docs/ALARM_SPIKE.md. Notifee's last release is Dec 2024: check the build first |
-| T16 Kotlin module | 869fq1tf0 | eya | – | – | Not started | Only if T15 is not reliable |
-| T17 Ring test on every phone | 869fq1tf1 | eya + team | – | – | Needs a person |  |
-| T18 Alarm decision | 869fq1tf2 | eya + team | – | – | Needs a person | Decision written in docs/ALARM_SPIKE.md |
+| T12 TEST_PHONES.md | 869fq1teb | eya | – | – | Started | Add the other phones |
+| T13 FCM token on a phone | 869fq1tex | eya | `eya` | type-check | Code done, tested on a real phone | – |
+| T14 Test push from Edge Function | 869fq1tey | tasnim | `tasnim` | 2 unit (JWT signing) | Code done, tested on a real phone | – |
+| T15 Ring with a library | 869fq1tez | eya | `eya` | 4 unit | Code done, tested on one phone | Silent in mute mode: solved by T16 |
+| T16 Kotlin module | 869fq1tf0 | eya | `eya-t16` | – | Code done, tested on one phone | Other test phones (T17) |
+| T17 Ring test on every phone | 869fq1tf1 | eya + team | – | – | Started: Samsung S22 Ultra only | Every other test phone |
+| T18 Alarm decision | 869fq1tf2 | eya + team | – | – | Decision written in docs/ALARM_SPIKE.md | Agreement of the 4 members |
 | T19 Members and roles | 869fq1tf3 | adem | `adem` | 4 DB | Code done | Run on dev project |
 | T20 Invitation codes | 869fq1tf4 | adem | `adem` | 10 DB | Code done |  |
 | T21 Alerts table | 869fq1tf5 | adem | `adem` | 6 DB | Code done |  |
@@ -110,7 +111,7 @@ These are dependencies, not reassigned tasks. The owner of the file reviews the 
 | File | Main owner | Changed by | Why |
 |---|---|---|---|
 | `app/package.json` (`main` entry), `app/index.ts` | team (T8) | eya (T15) | The background push handler must load before the app |
-| `app/app.json` (Firebase, Android package `org.inceptum.alertapp`, permissions, lock-screen plugin) | team (T8) | eya (T13, T15, T49) | Push and alarm settings. The package name is new: confirm it before creating the Android app in Firebase (T7) |
+| `app/app.json` (Firebase, Android package `com.eya.alertapp`, permissions, lock-screen plugin) | team (T8) | eya (T13, T15, T49) | Push and alarm settings. |
 | `app/src/features/auth/session.tsx` (`signOut`) | sinda (T36) | eya (T45) | Remove the phone's token before logout |
 | `app/app/_layout.tsx` (one line) | sinda (T36) | eya (T45, T46) | Mount push handling |
 | `app/app/(sender)/send.tsx` | adem (T42) | sinda (T38) | T38 left a placeholder for the sender area |

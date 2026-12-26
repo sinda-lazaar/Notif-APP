@@ -6,7 +6,7 @@ Tick each item when it is done.
 
 ## Shared accounts
 
-All services are created under one Inceptum email: `<shared Inceptum email>`.
+All services are created under one shared Inceptum email.
 Each member gets their own login.
 
 - [ ] GitHub: repository created, all members invited.
@@ -21,29 +21,29 @@ Repeat for each member.
 
 | Member | Tools installed | Same versions as the team | Development build runs on a real phone |
 |---|---|---|---|
-| | [ ] | [ ] | [ ] |
-| | [ ] | [ ] | [ ] |
-| | [ ] | [ ] | [ ] |
-| | [ ] | [ ] | [ ] |
+| adem | [ ] | [ ] | [ ] |
+| tasnim | [ ] | [ ] | [ ] |
+| sinda | [ ] | [ ] | [ ] |
+| eya | [ ] | [ ] | [ ] |
 
-Tools: Git, Node.js LTS, Android Studio with the Android SDK. Versions are listed in the [README](../README.md#prerequisites).
+Tools: Git, Node.js 24 LTS, JDK 17, Android Studio with the Android SDK. Versions are listed in the [README](../README.md#prerequisites).
 
 ## Backend
 
-- [ ] Supabase project for development created.
+- [x] Supabase project for development created.
 - [ ] Supabase project for real use created.
-- [ ] Firebase project created, used for push only.
+- [x] Firebase project created, used for push only.
 - [ ] Supabase service key and FCM credentials stored in Supabase secrets, not in the repository.
-- [ ] Keep-alive ping and weekly export planned (see [supabase/README.md](../supabase/README.md)).
+- [x] Keep-alive ping and weekly export planned (see [supabase/README.md](../supabase/README.md)).
 
 ## Signing key
 
 - [ ] Android signing key created once.
-- [ ] Signing key and its passwords backed up in a shared safe place: `<shared safe place>`.
+- [ ] Signing key and its passwords backed up in a shared safe place.
 - [ ] Signing key is not in the repository.
 
 ## Ready when
 
 - [ ] Every member builds and runs the app on a real phone.
-- [ ] A test push sent from Supabase reaches a phone.
+- [x] A test push sent from Supabase reaches a phone.
 - [ ] Everyone can access all tools.

@@ -130,7 +130,7 @@ Use at least two phones: one responsible (sender) and one member (receiver).
 | 1 | Log out, log in again | You come back to the right screen for your role. |
 | 2 | Settings → **Set up this phone**: follow every step (notifications, alarms, battery) | Every line turns OK. |
 | 3 | Responsible: **Send** a **normal** message to the member | The member gets a notification; the alert shows in their list. |
-| 4 | Member: open it and tap **Seen**, then **Yes** / **Done** | The sender's **Tracking** screen updates within seconds. |
+| 4 | Member: open it and tap **Seen** (a task also offers **Done**, a meeting offers **Yes** / **No**) | The sender's **Tracking** screen updates within seconds. |
 | 5 | Member: **Refuse** with a reason | The sender sees the refusal and the reason. |
 | 6 | Responsible: send an alert and don't answer it on the member's phone | It is sent again about once a minute, up to the alert's reminder limit (3 by default); then the sender is told. |
 | 7 | Responsible: send an **urgent** alert while the member's phone is **locked and silent** | The phone rings like an alarm over the lock screen until the member answers or stops it. **Stop ringing and open** asks to unlock the phone first. |

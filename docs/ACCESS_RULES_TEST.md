@@ -21,8 +21,6 @@ The script prints one PASS or FAIL line per rule and leaves test alerts whose te
 
 ## Results
 
-| Date | Who ran it | Passed | Failed | Bug tickets |
-|---|---|---|---|---|
-| | | | | |
+The real-account test has no recorded run yet. Write each run here: date, who ran it, passed, failed, bug tickets.
 
 Any FAIL becomes a bug ticket in ClickUp, tagged with the owner of the rule.

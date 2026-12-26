@@ -69,6 +69,6 @@ Results go in [docs/TEST_PHONES.md](TEST_PHONES.md) (rang / did not ring / rang 
 |---|---|
 | Decision | Notifee for the notification, the screen over the lock screen and the quick answer + Kotlin module (T16) for the alarm sound (`AlarmPlayer` on the alarm stream) and the lock-screen permission |
 | Why | Notifee alone, and a channel with alarm sound, stay silent in mute mode. With `AlarmPlayer` the phone rings in mute mode too, app closed and phone locked (S22 Ultra, Android 16) |
-| Agreed by | TBD (all 4 members) |
+| Agreed by | Waiting for the agreement of all 4 members |
 
 When decided, update the Alarm row of the README stack table and log useful prompts in [docs/PROMPTS.md](PROMPTS.md).

@@ -67,7 +67,7 @@ Joining goes through the database function `join_with_code(code, full_name)`. It
 
 ### `confirmations` (T22)
 
-One row per alert and recipient. The rows are created by the send function (T28).
+One row per alert and recipient. The rows are created with the alert by `create_alert` (see [Send flow](#send-flow)).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -114,7 +114,7 @@ FCM settings per urgency (T29):
 |---|---|---|
 | `normal` | `HIGH` (data-only pushes are dropped in the background otherwise) | `alerts-normal` (default sound) |
 | `important` | `HIGH` | `alerts-important` (sound and vibration, heads-up) |
-| `urgent` | `HIGH` | `alerts-urgent-alarm` (alarm sound, also on a silent phone, until the member reacts, T48) |
+| `urgent` | `HIGH` | `alerts-urgent-ring` (vibration only; the app's alarm module plays the alarm sound, also on a silent phone, until the member reacts, T16, T48) |
 
 A `limit_reached` push is sent with `HIGH` priority on channel `alerts-important`.
 

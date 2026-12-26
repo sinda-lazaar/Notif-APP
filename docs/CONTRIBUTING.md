@@ -26,8 +26,8 @@ The `#<clickup-id>` part links the commit to the ClickUp task.
 
 Examples:
 
-- `T9: add send alert form`
-- `T12: fix reminder count after refusal`
+- `T42: add send alert form #869fq1th2`
+- `T30: fix reminder count after refusal #869fq1tgp`
 
 ## Pull requests
 

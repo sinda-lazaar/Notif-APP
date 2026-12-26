@@ -12,7 +12,6 @@ Real phones we use to test alerts. An emulator is not enough.
 
 | Model | Android version | Brand battery-saver behaviour | Owner | Available weeks |
 |---|---|---|---|---|
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
+| Samsung S22 Ultra (SM-S908B) | 16 (One UI 8.0) | Not recorded yet | Not recorded yet | Not recorded yet |
+
+The other phones are still to be added. Alarm results: [ALARM_SPIKE.md](ALARM_SPIKE.md).

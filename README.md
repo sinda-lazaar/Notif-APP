@@ -152,7 +152,7 @@ Notif-APP/
     ├── ALARM_SPIKE.md          # how the alarm works, test results
     ├── TEST_PHONES.md
     ├── SETUP_CHECKLIST.md
-    └── PROGRESS.md             # ticket status on 2026-12-20
+    └── PROGRESS.md             # ticket status
 ```
 
 The full structure inside `app/` is described in [app/README.md](app/README.md).
